@@ -213,8 +213,10 @@ p{margin:0 0 10px;color:var(--mute);line-height:1.45}
 #scope i{width:2px;height:16px}#scope b{width:16px;height:2px}
 #scope.sn{background:radial-gradient(circle at 50% 50%,transparent 0,transparent 24%,rgba(0,0,0,.72) 25%,rgba(0,0,0,.92) 60%)}
 #scope.sn i{height:44vmin;background:#ff3b3b;opacity:.7;width:1px}#scope.sn b{width:44vmin;height:1px;background:#ff3b3b;opacity:.7}
+[hidden]:not([hidden=until-found i]){display:none!important}
 /* Start gate */
 #gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:radial-gradient(120% 90% at 50% 0%,var(--raise),var(--bg) 70%)}
+#gate[hidden]{display:none}
 #gate .card{width:100%;max-width:440px;margin:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:26px 22px}
 #gate .logo{font:700 15px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
 #gate .logo b{color:var(--amber)}
@@ -5052,8 +5054,8 @@ async function acctPush(){
  if(acct.again){acct.again=false;acctQueue()}
  acctRefresh();return ok;
 }
-const EDH='f9e6da37accdc3fdeaf885608346536cf907a96bb549363de3be54721fc3ca3d';
-async function isEditorCode(s){try{const c=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<20||c.length>40)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('apex-garage-editor:'+c));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')===EDH}catch(e){return false}}
+const EDH=['f9e6da37accdc3fdeaf885608346536cf907a96bb549363de3be54721fc3ca3d','36c6c9f07ae31a2bb365425d38e560832dc564cd903c6875b8700b76a63dbe53'];
+async function isEditorCode(s){try{const c=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<20||c.length>40)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('apex-garage-editor:'+c));return EDH.includes(Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(e){return false}}
 function editorOn(){DEV=true;try{localStorage.setItem('heat-street-editor','1')}catch(e){}acct.found=null;acct.input='';acctMsg('');save.credits=DEVC;persistLocal();updateWallet();gate.on=false;gateRender();acctMark();toast('Editor account: unlimited credits');setTab(ui.tab==='account'?'account':'garage')}
 async function acctLookup(){
  if(await isEditorCode(acct.input)){editorOn();return}
