@@ -2249,7 +2249,7 @@ function startWorld(pl,job,opts){
  mode='race';paused=false;camInit=false;camMode=0;
  $('#app').classList.add('racing');$('#hud').hidden=false;$('#overlay').hidden=true;$('#hWanted').hidden=true;
  document.querySelector('.hud-tl').style.display='none';document.querySelector('.hud-tc').style.display='none';
- msg(pl.name);setupMiniWorld();onResize();
+ msg(pl.id==='airport'?'Airport — press E near any plane to fly':pl.name);setupMiniWorld();onResize();
 }
 
 /* ================= TAXI MODE ================= */
@@ -4485,7 +4485,6 @@ function buildAirport(pl,pDef,pCfg,opts){
    x.fillStyle='#46d1f2';x.fillRect(-60*s+75,-17*s+75,120*s,34*s);
   }};
  const R0=worldResult({scene,racers,player,traffic,sun,smoke,F,W,spawn,pl,airport:true,police:false});
- msg('Airport! Press E near any plane to board, then F to take off');
  return R0;
 }
 // ---------- highway ----------
@@ -6428,7 +6427,7 @@ function groundAt(fi,off){
  for(const r of R.F.ramps){const d=fi-r.i0;if(d>=0&&d<=r.L&&Math.abs(off-r.lane)<r.wr){const hh=r.kind==='bump'?r.h*Math.pow(Math.sin(Math.PI*d/r.L),2):r.h*d/r.L;if(hh>h)h=hh}}
  return base+h;
 }
-function msg(t){const m=$('#hMsg');m.className='mid';m.textContent=t;R.msgT=1.4}
+function msg(t){const m=$('#hMsg');m.className='mid';m.textContent=t;if(R)R.msgT=1.4}
 function landed(r,imp){
  if(!r.isP)return;
  if(r.loot&&imp>14)r.loot.dmg=Math.min(1,r.loot.dmg+(imp-14)*.01);
@@ -6898,8 +6897,9 @@ function racePanel(){
  <div class="row"><div class="t"><b>${d.name}</b><span>${CLS_LABEL[d.cls]} &middot; tyres: ${TYRES[c.tyre].n}</span></div>${clsPill(st)}</div>
  <div class="hr" style="margin:12px 0"></div>
  <div class="grp"><h3>Mode</h3>${seg('mode',[['free','Free roam'],['race','Street race'],['split','Split screen']],ui.mode)}</div>
- ${isJob(ui.mode)?'':'<h3>Map</h3><div class="maps">'}${(isJob(ui.mode)?[]:MAPS).map(m=>`<button type="button" class="map${ui.mapId===m.id?' on':''}" data-a="map" data-v="${m.id}"><span class="th" style="--g:${m.g}"></span><span><b>${m.name}</b><span>${m.blurb}</span><span class="meta">${m.surface} &middot; ${relTag(m.id)} &middot; Best lap ${fmtT(save.best[m.id])} &middot; Payout x${m.mult}</span></span></button>`).join('')}${isJob(ui.mode)?'':'</div>'}
+ <button class="btn big" type="button" data-a="start" style="margin-bottom:12px">${ui.mode==='split'?'Start split screen':ui.mode==='police'?'Start police patrol':ui.mode==='delivery'?'Start deliveries':ui.mode==='taxi'?'Start taxi shift':ui.mode==='free'?'Start free run':'Start race'}</button>
  ${ui.mode!=='race'?`<h3>Driving places</h3><div class="maps">${PLACES.filter(m=>!isJob(ui.mode)||m.kind==='city').map(m=>`<button type="button" class="map${ui.mapId===m.id?' on':''}" data-a="map" data-v="${m.id}"><span class="th" style="--g:${m.g}"></span><span><b>${m.name}</b><span>${m.blurb}</span><span class="meta">Free run only &middot; no laps</span></span></button>`).join('')}</div>`:''}
+ ${isJob(ui.mode)?'':'<h3>Race tracks</h3><div class="maps">'}${(isJob(ui.mode)?[]:MAPS).map(m=>`<button type="button" class="map${ui.mapId===m.id?' on':''}" data-a="map" data-v="${m.id}"><span class="th" style="--g:${m.g}"></span><span><b>${m.name}</b><span>${m.blurb}</span><span class="meta">${m.surface} &middot; ${relTag(m.id)} &middot; Best lap ${fmtT(save.best[m.id])} &middot; Payout x${m.mult}</span></span></button>`).join('')}${isJob(ui.mode)?'':'</div>'}
  ${ui.mode==='split'?`<p>Two players share one screen. Race each other on a track, or free run on a track or in a driving place. Each player can use portals on their own. Player 1: W A S D, Space to drift, Left Shift for nitro, Z to jump. Player 2: arrow keys, Enter to drift, Right Shift for nitro, / to jump, Backspace to reset. Presents are shared.</p><button class="btn" type="button" data-a="p2next" style="margin-bottom:12px">Player 2 car: ${CAR(ui.p2&&save.owned[ui.p2]?ui.p2:save.sel).name} (change)</button>${MAPS.find(m=>m.id===ui.mapId)?`<div class="grp"><h3>Track mode</h3>${seg('sfree',[['0','Race each other'],['1','Free run']],ui.splitFree?'1':'0')}</div>${ui.splitFree?'':`<div class="grp"><h3>Laps</h3>${seg('laps',[[2,'2'],[3,'3'],[5,'5']],ui.laps)}</div>`}`:''}`:ui.mode==='police'?'<p>You drive a police car. Robbers flee through the city. Stay close to one to make the arrest and earn credits. The faster you catch them, the more you earn. Hitting a pedestrian costs you a fine.</p>':ui.mode==='delivery'?'<p>Collect parcels and deliver them across the city before the timer runs out. Tight deadlines, big pay. Hitting a pedestrian still calls the police.</p>':ui.mode==='taxi'?'<p>Pick up waiting passengers and drop them off before the timer runs out. Faster trips earn bigger fares. Hitting a pedestrian still calls the police.</p>':ui.mode==='free'?'<p>Roam the city with no timer. Rob the glowing <b>$ spots</b> for cash. ATMs and jewellery stores: stop on the spot and hold still (hold a weapon to go faster). <b>Banks, corner stores and the casino</b>: get out of your car and walk into the door. In the casino, crush the slot machines with a melee weapon for cash. Inside, clear the room (armed guards shoot back), then stand by the vault to open it, or choose what to take from the store. Bigger scores bring the police. Loot only counts once you get away: if you are busted or knocked out you lose only the cash you were carrying from that job. With a gun in hand, aim at a pedestrian to hold them up, then stay close to mug them. Corner store alarms bring the police to break down the door. Stay out of the alleyways: gangs defend them and will attack you on sight. <b>Military base:</b> in the Desert (through the Highway portal) a base guards a tank, an armoured carrier, humvees and an attack helicopter. Fight past the soldiers and press E next to a vehicle to take it. Military vehicles have guns: X or a mouse click fires the main weapon and V fires the secondary. You cannot keep military vehicles: they are lost when you quit to the garage, but the chop shop buys them for a lot. <b>Car theft:</b> shoot a driver in traffic, then smash the window with a melee weapon and press E to take the car. Stolen cars cannot be kept: drive them (through the Highway portal) to the chop shop in the Forest and sell them. Rarer cars with less damage pay more, and the car disappears when you quit to the garage. Buy weapons in the Armory tab, then press E to get out of your car and use them.</p>':`<div class="grp"><h3>Laps</h3>${seg('laps',[[2,'2'],[3,'3'],[5,'5']],ui.laps)}</div>
  <div class="grp"><h3>Opponents</h3>${seg('diff',Object.keys(DIFF).map(k=>[k,DIFF[k].n]),ui.diff)}</div>`}
  <button class="btn big" type="button" data-a="start">${ui.mode==='split'?'Start split screen':ui.mode==='police'?'Start police patrol':ui.mode==='delivery'?'Start deliveries':ui.mode==='taxi'?'Start taxi shift':ui.mode==='free'?'Start free run':'Start race'}</button>
