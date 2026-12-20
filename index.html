@@ -2112,9 +2112,9 @@ function stepWorld(p,dt,ip){
  for(const j of (F.jpads||[])){const dx=p.x-j.x,dz=p.z-j.z;if(dx*dx+dz*dz<j.r*j.r&&!p.air&&(p.jcool||0)<=0){doJump(p,15,0);p.boostT=Math.max(p.boostT,.6);msg('Jump boost')}}
  if(p.jm===undefined)p.jm=1;
  if(!p.air)p.jm=Math.min(1,p.jm+dt/JFILL);
- if(jumpReq){jumpReq=false;if(p.foot)p.foot.jr=true;else if(!p.air&&p.jm>=1&&(p.jcool||0)<=0){doJump(p,9,0);p.jm=0;msg('Jump')}else if(p.jm<1&&!p.air)msg('Jump meter charging')}
+ if(jumpReq){jumpReq=false;if(p.foot)p.foot.jr=true;else if(p.def.plane){if(!p.flying)toggleFly(p)}else if(!p.air&&p.jm>=1&&(p.jcool||0)<=0){doJump(p,9,0);p.jm=0;msg('Jump')}else if(p.jm<1&&!p.air)msg('Jump meter charging')}
  p.jcool=Math.max(0,(p.jcool||0)-dt);
- if(p.def.fly&&(R.free||R.world)){if(flyReq){flyReq=false;toggleFly(p)}if(p.flying){stepFlight(p,dt,ip,R.world?worldGround:(()=>0));return}}else flyReq=false;
+ if(p.def.fly&&(R.free||R.world)){if(flyReq){flyReq=false;toggleFly(p)}else if(p.def.plane&&!p.flying&&ip.j&&Math.max(0,vf)/KS*2.23694>=100){toggleFly(p)}if(p.flying){stepFlight(p,dt,ip,R.world?worldGround:(()=>0));return}}else flyReq=false;
  const boost=p.boostT>0,air=p.air,gE=st.grip*surf;
  const thr=ip.g?1:0,brk=ip.b?1:0,hb=ip.h,nit=ip.n&&p.nitro>0&&vf>2;
  const vmax=st.vmax*vcap*(nit?1.14:1)*(boost?1.16:1)*(W.speed?W.speed(p.x,p.z):1);
@@ -3353,7 +3353,7 @@ function takeCar(h,t){
  h.def=t.def;h.cfg=t.cfg;h.st=calcStats(t.def,t.cfg);h.car=t.car;h.x=t.x;h.z=t.z;h.h=t.h;h.y=t.y||0;h.vx=h.vz=0;h.vf=0;h.nitro=h.st.nitro;h.aimPitch=0;h.flying=false;h.autoLand=false;
  h.loot=t.parked?(t.loot||null):{dmg:t.dmg||0};
  R.scene.remove(f.w);h.foot=null;
- if(h.def.plane)msg('Boarded '+h.def.name+'. Press F to take off, Z climbs, Space descends.'+(h.def.mil?vehicleGunHint(h.def):''));
+ if(h.def.plane)msg('Boarded '+h.def.name+'. Reach 100 mph & press F or Z to take off.'+(h.def.mil?vehicleGunHint(h.def):''));
  else msg(h.loot?'Got the '+h.def.name+'.'+(h.def.mil?vehicleGunHint(h.def):' Sell it at the chop shop in the Forest'):'Back in your car');
 }
 function trackDmg(p,dt){
@@ -6287,7 +6287,7 @@ function updateWorldExpansion(dt){
  }else if(!R.heists&&!R.chop&&!R.base&&!R.taxi&&!R.job){
   const liveT=E.targets.filter(t=>t.alive).length;
   const nearFlare=E.raceFlare;
-  $('#hTaxiTitle').textContent=R.airport?(h0.def.plane?'Flying '+h0.def.name+' · Press F to take off / land':'Airport: Press E near any plane to fly!'):(R.pl.name+' Free Roam · Press J for Jobs & Contracts');
+  $('#hTaxiTitle').textContent=R.airport?(h0.def.plane?(h0.flying?'Flying '+h0.def.name+' · Keep 100+ mph (stall <75)':h0.def.name+' · Reach 100 mph & press F or Z to take off'):'Airport: Press E near any plane to fly!'):(R.pl.name+' Free Roam · Press J for Jobs & Contracts');
   $('#hTaxiSub').textContent=(E.traps.length?E.traps.length+' Speed Traps · ':'')+(E.hoops.length?E.hoops.length+' Sky Hoops · ':'')+(liveT?liveT+' Targets · ':'')+'Press J for Jobs & Black Market';
   if(nearFlare){const rel=angDiff(camAng,Math.atan2(nearFlare.x-p.x,nearFlare.z-p.z));$('#hArrow').style.transform='rotate('+(-rel*180/Math.PI).toFixed(1)+'deg)'}
  }
@@ -6435,26 +6435,54 @@ function landed(r,imp){
  if(r.airT>.45)msg('Air time '+r.airT.toFixed(1)+' s');
 }
 function toggleFly(p){
- if(!p.flying){p.flying=true;p.air=true;p.vy=Math.max(p.vy||0,4);p.y+=.25;p.autoLand=false;p.vyG=0;msg('Flight: Z climbs, Space descends, F lands')}
- else{p.autoLand=!p.autoLand;msg(p.autoLand?'Landing':'Flight')}
+ if(!p.flying){
+  if(p.def.plane){
+   const vf=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h),mph=Math.max(0,vf)/KS*2.23694;
+   if(mph<100){msg('Need 100 mph to take off ('+Math.round(mph)+' mph)');return}
+  }
+  p.flying=true;p.air=true;p.vy=Math.max(p.vy||0,p.def.plane?6:4);p.y+=.25;p.autoLand=false;p.vyG=0;p.stalled=false;
+  msg(p.def.plane?'Airborne! Stay above 100 mph — Z climbs, Space descends, F lands':'Flight: Z climbs, Space descends, F lands');
+ }else{p.autoLand=!p.autoLand;msg(p.autoLand?'Landing':'Flight')}
 }
 function stepFlight(p,dt,ip,gfn){
- const st=p.st;let vf=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);
+ const st=p.st,isPlane=!!p.def.plane;let vf=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);
  const vmax=st.vmax; // no nitro in flight: stock top speed
- if(ip.g)vf+=st.a0*.9*clamp(1-vf/vmax,0,1)*dt;
- if(ip.b)vf-=24*dt;else if(!ip.g)vf-=2*dt;
- vf=clamp(vf,-8,vmax);
+ if(ip.g)vf+=st.a0*(isPlane?1.15:.9)*clamp(1-vf/vmax,0,1)*dt;
+ if(ip.b)vf-=(isPlane?26:24)*dt;else if(!ip.g)vf-=(isPlane?3.8:2)*dt;
+ vf=clamp(vf,isPlane?0:-8,vmax);
+ const mph=Math.max(0,vf)/KS*2.23694;
  const sgn=(ip.r?1:0)-(ip.l?1:0);p.steer+=(sgn-p.steer)*Math.min(1,dt*5);
  p.h-=p.steer*Math.min(1.8,30/Math.max(Math.abs(vf),10))*dt*(vf>=0?1:-1);
- const tvy=p.autoLand?-9:ip.j?(p.def.plane?16:10):ip.h?(p.def.plane?-14:-10):0;
- p.vy+=(tvy-p.vy)*Math.min(1,dt*3.5);p.y+=p.vy*dt;
+ if(isPlane){
+  if(mph<75){
+   // Aerodynamic stall below 75 mph: wings lose lift and the plane drops under gravity
+   p.vy=Math.max(-42,(p.vy||0)-22*dt);
+   if(!p.stalled||R.clock-(p.stallMsgT||0)>1.6){p.stalled=true;p.stallMsgT=R.clock;msg('STALL! Below 75 mph — dropping!')}
+  }else if(mph<100){
+   // Between 75 and 100 mph: not enough lift to hold altitude, plane descends smoothly
+   p.stalled=false;
+   const frac=(100-mph)/25,sink=-(2.5+frac*7.5);
+   const tvy=p.autoLand?Math.min(-9,sink):ip.h?-15:ip.j?sink*.7:sink;
+   p.vy+=(tvy-p.vy)*Math.min(1,dt*3.2);
+   if(R.clock-(p.stallMsgT||0)>2.0){p.stallMsgT=R.clock;msg('Low airspeed ('+Math.round(mph)+' mph) — descending')}
+  }else{
+   // 100+ mph: full lift and full climb/dive control
+   p.stalled=false;
+   const tvy=p.autoLand?-9:ip.j?16:ip.h?-14:0;
+   p.vy+=(tvy-p.vy)*Math.min(1,dt*3.5);
+  }
+  p.y+=p.vy*dt;
+ }else{
+  const tvy=p.autoLand?-9:ip.j?10:ip.h?-10:0;
+  p.vy+=(tvy-p.vy)*Math.min(1,dt*3.5);p.y+=p.vy*dt;
+ }
  p.vx=Math.sin(p.h)*vf;p.vz=Math.cos(p.h)*vf;
  // small steps so a fast vehicle cannot skip past a wall in one frame
  const ns=Math.max(1,Math.min(16,Math.ceil(Math.abs(vf)*dt/.7))),sd=dt/ns;
  for(let s=0;s<ns;s++){
   p.x+=p.vx*sd;p.z+=p.vz*sd;
   if(R.world){const W=R.W;p.x=clamp(p.x,-W.lim,W.lim);p.z=clamp(p.z,-W.lim,W.lim);
-   if(p.def.plane||p.def.id==='heli'){W.collide(p)}
+   if(isPlane||p.def.id==='heli'){W.collide(p)}
    else{const yy=p.y;p.y=0;W.collide(p);p.y=yy}}
  }
  vf=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);
@@ -6464,9 +6492,14 @@ function stepFlight(p,dt,ip,gfn){
  if(p.y>400){p.y=400;p.vy=Math.min(p.vy,0)}
  const gy=gfn(p.x,p.z);
  p.vf=vf;p.vl=0;p.thr=ip.g?1:0;p.brk=!!ip.b;p.nit=false;p.boostT=0;
- // stays in flight: never touches the ground unless landing (press F)
- if(!p.autoLand){if(p.y<gy+1.2){p.y=gy+1.2;if(p.vy<0)p.vy=0}}
- else if(p.y<=gy+.05&&p.vy<=.5){p.y=gy;p.vy=0;p.flying=false;p.air=false;p.vyG=0;p.autoLand=false;msg('Landed');return}
+ const canTouchDown=p.autoLand||(isPlane&&(mph<100||ip.h));
+ if(!canTouchDown){if(p.y<gy+1.2){p.y=gy+1.2;if(p.vy<0)p.vy=0}}
+ else if(p.y<=gy+.08&&p.vy<=.5){
+  const imp=-p.vy;p.y=gy;p.vy=0;p.flying=false;p.air=false;p.vyG=0;p.autoLand=false;p.stalled=false;
+  if(imp>12){R.shake=Math.max(R.shake||0,.85);p.vx*=.65;p.vz*=.65;msg('Hard stall landing!')}
+  else msg('Landed');
+  return;
+ }
  p.air=true;
 }
 function doJump(p,vy,cost){p.air=true;p.vy=vy;p.vyG=0;p.airT=0;p.y+=.12;p.nitro=Math.max(0,p.nitro-cost);p.jcool=1;}
