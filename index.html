@@ -2240,7 +2240,7 @@ function updateWorld(dt){
  if(R.job)updateJob(dt);
  if(R.exp)updateWorldExpansion(dt);
  updateGadgets(dt);
- updatePropertyIncome(dt);updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);
+ updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);
  for(let q=R.F.fly.length-1;q>=0;q--){
   const it=R.F.fly[q];it.t+=dt;it.x+=it.vx*dt;it.z+=it.vz*dt;it.vy-=18*dt;it.y=Math.max(0,it.y+it.vy*dt);
   if(it.y===0&&it.vy<0){it.vy*=-.3;it.vx*=.8;it.vz*=.8}
@@ -6102,13 +6102,13 @@ $('#muteBtn').addEventListener('click',()=>{muted=!muted;$('#muteBtn').textConte
 
 /* ================= EMPIRE SHOP: PROPERTIES, FLEET, PERKS, WHEEL & SERVICES ================= */
 const PROPERTIES=[
- {id:'autoshop',n:'Downtown Auto Shop',loc:'Downtown',price:35000,inc:400,perk:'Free Emergency Repairs + +15% Chop Shop payouts'},
- {id:'gasstation',n:'Highway Gas Station',loc:'Central Highway',price:65000,inc:750,perk:'+35% faster Nitro recharge on every vehicle'},
- {id:'hangar',n:'Airport Private Hangar',loc:'Airport',price:140000,inc:1400,perk:'FREE instant drops for all owned planes & military vehicles'},
- {id:'nightclub',n:'Island Beach Nightclub',loc:'Island',price:220000,inc:2300,perk:'+20% bonus cash on all robberies & heists'},
- {id:'penthouse',n:'Downtown Sky Penthouse',loc:'Downtown',price:450000,inc:4200,perk:'35% faster police escape & 25% cheaper Police Bribes'},
- {id:'casino',n:'Grand Casino Franchise',loc:'Downtown',price:900000,inc:8500,perk:'+25% bonus payouts on all Map Jobs & Contracts'},
- {id:'hq',n:'Mega-Tower Headquarters',loc:'Downtown',price:2000000,inc:18000,perk:'25% off all Black Market gadgets, Bodyguards & Airstrikes'}
+ {id:'autoshop',n:'Downtown Auto Shop',loc:'Downtown',price:35000,perk:'Free Emergency Repairs + +15% Chop Shop payouts'},
+ {id:'gasstation',n:'Highway Gas Station',loc:'Central Highway',price:65000,perk:'+35% faster Nitro recharge on every vehicle'},
+ {id:'hangar',n:'Airport Private Hangar',loc:'Airport',price:140000,perk:'FREE instant drops for all owned planes & military vehicles'},
+ {id:'nightclub',n:'Island Beach Nightclub',loc:'Island',price:220000,perk:'+20% bonus cash on all robberies & heists'},
+ {id:'penthouse',n:'Downtown Sky Penthouse',loc:'Downtown',price:450000,perk:'35% faster police escape & 25% cheaper Police Bribes'},
+ {id:'casino',n:'Grand Casino Franchise',loc:'Downtown',price:900000,perk:'+25% bonus payouts on all Map Jobs & Contracts'},
+ {id:'hq',n:'Mega-Tower Headquarters',loc:'Downtown',price:2000000,perk:'25% off all Black Market gadgets, Bodyguards & Airstrikes'}
 ];
 const FLEET_ITEMS=[
  {id:'humvee',kind:'mil',n:'Military Humvee',price:90000,desc:'Roof machine gun + grenade launcher · high off-road grip'},
@@ -6133,7 +6133,7 @@ const hasFleet=id=>!!(save.fleet&&save.fleet.includes(id));
 const hasFinish=id=>!!(save.finishes&&save.finishes.includes(id));
 const perkLv=id=>((save.perks&&save.perks[id])||0);
 const maxFootHp=()=>100+[0,35,75,120][perkLv('kevlar')];
-const propIncomeTotal=()=>((save.props||[]).reduce((s,id)=>{const p=PROPERTIES.find(x=>x.id===id);return s+(p?p.inc:0)},0)+(typeof estateIncomeTotal==='function'?estateIncomeTotal():0));
+const propIncomeTotal=()=>0;
 const heistPayMult=()=>1+(hasProp('nightclub')?.2:0)+[0,.15,.3,.5][perkLv('cracker')];
 const jobPayMult=()=>1+(hasProp('casino')?.25:0)+[0,.15,.3,.5][perkLv('broker')];
 const chopPayMult=()=>1+(hasProp('autoshop')?.15:0)+[0,.15,.3,.5][perkLv('broker')];
@@ -6174,16 +6174,7 @@ function spinLuckyWheel(highRoller){
  toast(res.tier+' '+res.txt);
  return res;
 }
-function updatePropertyIncome(dt){
- const inc=propIncomeTotal();if(!inc)return;
- R.propPayT=(R.propPayT==null?30:R.propPayT)-dt;
- if(R.propPayT<=0){
-  R.propPayT=30;
-  save.credits+=inc;persist();updateWallet();
-  const cnt=(save.props||[]).length+(save.houses||[]).length+Object.values(save.lands||{}).reduce((s,a)=>s+(Array.isArray(a)?a.filter(Boolean).length:0),0);
-  msg('Empire income ('+cnt+' asset'+(cnt===1?'':'s')+'): +'+fmt(inc)+' credits');
- }
-}
+function updatePropertyIncome(){}
 function bribePolice(){
  if(!R||!R.world)return;
  const wd=R.wanted;if(!wd||!wd.on){msg('No police chase active');return}
@@ -6309,30 +6300,27 @@ function updateAirstrikes(dt){
 
 /* ================= BUYABLE 3D HOUSES & BUILDABLE LAND PLOTS ================= */
 const HOUSES=[
- {id:'suburb_home',n:'Suburban Starter Home',loc:'Highway West (Forest / Downtown)',price:45000,inc:350,x:-520,z:505,side:'south',style:'suburb',w:18,d:14,h:6.2,col:'#e8e0d0',roof:'#5b3a29',trim:'#ffffff',desc:'Cozy two-story family home with front yard, driveway & walk-in living room.'},
- {id:'forest_cabin',n:'Forest Log Cabin',loc:'Forest Edge',price:85000,inc:700,x:-770,z:505,side:'south',style:'cabin',w:17,d:13,h:6.5,col:'#7c4f2b',roof:'#2f4a32',trim:'#b88652',desc:'Warm timber lodge surrounded by pines with glowing fireplace & private vault.'},
- {id:'desert_villa',n:'Desert Oasis Villa',loc:'Airport / Desert Corridor',price:160000,inc:1350,x:2015,z:505,side:'south',style:'villa',w:22,d:16,h:6.6,col:'#e5c39c',roof:'#b8512a',trim:'#f6ead6',desc:'Sun-drenched Mediterranean villa with terracotta roof & turquoise pool.'},
- {id:'snow_chalet',n:'Alpine Snow Chalet',loc:'Stunt / Snowfields Corridor',price:280000,inc:2400,x:740,z:615,side:'north',style:'chalet',w:22,d:16,h:7.6,col:'#6c4c34',roof:'#e9f2f8',trim:'#d9c5a3',desc:'Timber-and-stone mountain ski lodge with glowing panoramic windows & hot tub.'},
- {id:'beach_house',n:'Oceanfront Beach House',loc:'Snowfields / Island Corridor',price:480000,inc:4200,x:2015,z:615,side:'north',style:'beach',w:24,d:16,h:7.2,col:'#f4f7fa',roof:'#3a9fd6',trim:'#d8b384',desc:'Modern glass coastal house with wrap-around timber deck, palms & infinity pool.'},
- {id:'mega_mansion',n:'Hilltop Mega Mansion',loc:'Downtown / Airport Overlook',price:1500000,inc:12000,x:560,z:495,side:'south',style:'mansion',w:34,d:20,h:9.4,col:'#f5f1e6',roof:'#2c3442',trim:'#d4a437',desc:'Grand twin-wing luxury estate with marble columns, fountain, Olympic pool & gilded lounge.'}
+ {id:'suburb_home',n:'Suburban Starter Home',loc:'Highway West (Forest / Downtown)',price:45000,x:-520,z:505,side:'south',style:'suburb',w:18,d:14,h:6.2,col:'#e8e0d0',roof:'#5b3a29',trim:'#ffffff',desc:'Cozy two-story family home with front yard, driveway & walk-in living room.'},
+ {id:'forest_cabin',n:'Forest Log Cabin',loc:'Forest Edge',price:85000,x:-770,z:505,side:'south',style:'cabin',w:17,d:13,h:6.5,col:'#7c4f2b',roof:'#2f4a32',trim:'#b88652',desc:'Warm timber lodge surrounded by pines with glowing fireplace & private vault.'},
+ {id:'desert_villa',n:'Desert Oasis Villa',loc:'Airport / Desert Corridor',price:160000,x:2015,z:505,side:'south',style:'villa',w:22,d:16,h:6.6,col:'#e5c39c',roof:'#b8512a',trim:'#f6ead6',desc:'Sun-drenched Mediterranean villa with terracotta roof & turquoise pool.'},
+ {id:'snow_chalet',n:'Alpine Snow Chalet',loc:'Stunt / Snowfields Corridor',price:280000,x:740,z:615,side:'north',style:'chalet',w:22,d:16,h:7.6,col:'#6c4c34',roof:'#e9f2f8',trim:'#d9c5a3',desc:'Timber-and-stone mountain ski lodge with glowing panoramic windows & hot tub.'},
+ {id:'beach_house',n:'Oceanfront Beach House',loc:'Snowfields / Island Corridor',price:480000,x:2015,z:615,side:'north',style:'beach',w:24,d:16,h:7.2,col:'#f4f7fa',roof:'#3a9fd6',trim:'#d8b384',desc:'Modern glass coastal house with wrap-around timber deck, palms & infinity pool.'},
+ {id:'mega_mansion',n:'Hilltop Mega Mansion',loc:'Downtown / Airport Overlook',price:1500000,x:560,z:495,side:'south',style:'mansion',w:34,d:20,h:9.4,col:'#f5f1e6',roof:'#2c3442',trim:'#d4a437',desc:'Grand twin-wing luxury estate with marble columns, fountain, Olympic pool & gilded lounge.'}
 ];
 const LAND_PLOTS=[
- {id:'plot_west',n:'Westside Acreage',loc:'Highway North (Neighbourhood / Stunt)',price:50000,x:-540,z:635,side:'north',w:72,d:56,desc:'Flat 6-slot buildable lot right off the Highway — build houses, stunt ramps, helipads & businesses!'},
+ {id:'plot_west',n:'Westside Acreage',loc:'Highway North (Neighbourhood / Stunt)',price:50000,x:-540,z:635,side:'north',w:72,d:56,desc:'Flat 6-slot buildable lot right off the Highway — build custom homes, garages, helipads & stunt ramps!'},
  {id:'plot_central',n:'Central Strip Plot',loc:'Highway North (Stunt / Snowfields)',price:120000,x:520,z:635,side:'north',w:72,d:56,desc:'Prime central Highway frontage with 6 custom build slots & instant tarmac access.'},
- {id:'plot_east',n:'Sunset Valley Plot',loc:'Highway North (Snowfields / Island)',price:240000,x:1875,z:635,side:'north',w:72,d:56,desc:'Scenic eastern estate land with 6 build slots for towers, pools, helipads & stunt parks.'},
+ {id:'plot_east',n:'Sunset Valley Plot',loc:'Highway North (Snowfields / Island)',price:240000,x:1875,z:635,side:'north',w:72,d:56,desc:'Scenic eastern estate land with 6 build slots for homes, pools, helipads & stunt parks.'},
  {id:'plot_grand',n:'Grand Horizon Acreage',loc:'Highway South (Forest / Downtown)',price:500000,x:-630,z:410,side:'south',w:84,d:62,desc:'Massive private boulevard estate with 6 huge build slots for your ultimate dream compound!'}
 ];
 const PLOT_BUILDINGS=[
- {id:'bungalow',n:'Custom Bungalow',price:25000,inc:350,cat:'Home',col:'#e6d8c3',desc:'Modern custom home (+350 cr/30s passive income)'},
- {id:'villa',n:'Luxury 2-Story Villa',price:75000,inc:1100,cat:'Home',col:'#f5efe2',desc:'Glass & stone designer mansion (+1,100 cr/30s income)'},
- {id:'tower',n:'Skyscraper Tower',price:220000,inc:3500,cat:'Business',col:'#46d1f2',desc:'Illuminated glass high-rise tower (+3,500 cr/30s income)'},
- {id:'garage',n:'Showroom Garage',price:45000,inc:600,cat:'Cars',col:'#ffb224',desc:'Glass car showroom (+600 cr/30s + free auto-repair on your plot!)'},
- {id:'helipad',n:'Private Helipad',price:80000,inc:400,cat:'Air',col:'#59e08a',desc:'Lit H-pad with a parked flyable Attack Helicopter ready to board (E)!'},
- {id:'ramp',n:'Mega Stunt Ramp',price:20000,inc:0,cat:'Fun',col:'#ff6a00',desc:'Drivable 3D launch ramp right on your land!'},
- {id:'boost',n:'Neon Boost Strip',price:18000,inc:0,cat:'Fun',col:'#ff4fd8',desc:'High-speed glowing boost track + jump pad right on your plot!'},
- {id:'pool',n:'Pool & Cabana',price:35000,inc:450,cat:'Luxury',col:'#38bdf8',desc:'Glowing turquoise pool, palm trees & lounge cabana (+450 cr/30s)'},
- {id:'solar',n:'Solar Power Farm',price:55000,inc:950,cat:'Business',col:'#2563eb',desc:'High-output solar panel array (+950 cr/30s clean passive income)'},
- {id:'vault',n:'Gold Money Vault',price:150000,inc:2400,cat:'Business',col:'#ffd24a',desc:'Armoured golden cash vault with neon crown (+2,400 cr/30s income)'}
+ {id:'bungalow',n:'Custom Bungalow',price:25000,cat:'Home',col:'#e6d8c3',desc:'Modern custom home with pitched roof & glowing windows'},
+ {id:'villa',n:'Luxury 2-Story Villa',price:75000,cat:'Home',col:'#f5efe2',desc:'Glass & stone designer two-story mansion'},
+ {id:'garage',n:'Showroom Garage',price:45000,cat:'Cars',col:'#ffb224',desc:'Glass car showroom with free auto-repair whenever you visit your plot!'},
+ {id:'helipad',n:'Private Helipad',price:80000,cat:'Air',col:'#59e08a',desc:'Lit H-pad with a parked flyable Attack Helicopter ready to board (E)!'},
+ {id:'ramp',n:'Mega Stunt Ramp',price:20000,cat:'Fun',col:'#ff6a00',desc:'Drivable 3D launch ramp right on your land!'},
+ {id:'boost',n:'Neon Boost Strip',price:18000,cat:'Fun',col:'#ff4fd8',desc:'High-speed glowing boost track + jump pad right on your plot!'},
+ {id:'pool',n:'Pool & Cabana',price:35000,cat:'Luxury',col:'#38bdf8',desc:'Glowing turquoise pool, palm trees & lounge cabana'}
 ];
 const hasHouse=id=>!!(save.houses&&save.houses.includes(id));
 const hasLand=id=>!!(save.lands&&save.lands[id]);
@@ -6340,19 +6328,10 @@ function landSlots(id){
  if(!save.lands||!save.lands[id])return [null,null,null,null,null,null];
  const arr=save.lands[id];
  while(arr.length<6)arr.push(null);
+ for(let i=0;i<arr.length;i++)if(arr[i]&&!PLOT_BUILDINGS.some(b=>b.id===arr[i]))arr[i]=null;
  return arr;
 }
-function estateIncomeTotal(){
- let s=0;
- (save.houses||[]).forEach(id=>{const h=HOUSES.find(x=>x.id===id);if(h)s+=h.inc});
- if(save.lands){
-  for(const pid of Object.keys(save.lands)){
-   const arr=save.lands[pid];if(!Array.isArray(arr))continue;
-   arr.forEach(bid=>{const b=PLOT_BUILDINGS.find(x=>x.id===bid);if(b)s+=b.inc});
-  }
- }
- return s;
-}
+function estateIncomeTotal(){return 0}
 function buyHouse(id){
  const h=HOUSES.find(x=>x.id===id);
  if(!h||hasHouse(id))return false;
@@ -6360,7 +6339,7 @@ function buyHouse(id){
  save.credits-=h.price;save.houses=(save.houses||[]).concat([id]);
  persist();updateWallet();
  if(R&&R.estates)refreshHouseVisual(id);
- (R?msg:toast)('Bought '+h.n+'! Walk inside anytime (+'+fmt(h.inc)+'/30s)');
+ (R?msg:toast)('Bought '+h.n+'! Walk inside anytime for your Home Vault & fast travel');
  if(R&&R.jobHubOpen)renderJobHub();
  else if(!R)renderPanel();
  return true;
@@ -6632,12 +6611,6 @@ function rebuildPlotSlot(plotId,slotIdx){
   sg.add(box(15,4.2,12,stM,0,2.1,0),box(11,3.6,9,stM,1,6.0,0),box(15.6,.5,12.6,dkM,0,4.3,0),box(11.6,.5,9.6,dkM,1,8.0,0));
   sg.add(box(9,2.4,12.2,winM,0,2.2,0),box(7,2.0,9.2,winM,1,6.0,0));
   prec.slotCols[slotIdx]={x0:wx-7.6,x1:wx+7.6,z0:wz-6.2,z1:wz+6.2,h:8.5};
- }else if(bid==='tower'){
-  const glM=new T.MeshStandardMaterial({color:0x38bdf8,metalness:.65,roughness:.15,emissive:0x0c4a6e,emissiveIntensity:.45});
-  sg.add(box(13,34,13,glM,0,17,0),box(14,1.2,14,dkM,0,34.4,0),box(.6,8,.6,goldM,0,38.5,0));
-  for(let y=4;y<=30;y+=4.5)sg.add(box(13.3,.45,13.3,dkM,0,y,0));
-  const sp=siteSprite('EMPIRE TOWER',0x46d1f2);sp.position.set(0,37.5,0);sp.scale.set(8,2.8,1);sg.add(sp);
-  prec.slotCols[slotIdx]={x0:wx-6.6,x1:wx+6.6,z0:wz-6.6,z1:wz+6.6,h:35};
  }else if(bid==='garage'){
   sg.add(box(15,.4,12,dkM,0,.2,0),box(15,.6,12,dkM,0,5.2,0));
   [[-7.2,-5.7],[7.2,-5.7],[-7.2,5.7],[7.2,5.7]].forEach(([px,pz])=>sg.add(box(.5,5,.5,dkM,px,2.5,pz)));
@@ -6685,20 +6658,6 @@ function rebuildPlotSlot(plotId,slotIdx){
    const tr=new T.Mesh(new T.CylinderGeometry(.22,.32,5,7),new T.MeshStandardMaterial({color:0x6b4a2b}));tr.position.set(px,2.5,5.5);sg.add(tr);
    const lf=new T.Mesh(new T.ConeGeometry(2.2,1.6,7),new T.MeshStandardMaterial({color:0x2e8b46}));lf.position.set(px,5.3,5.5);sg.add(lf);
   });
- }else if(bid==='solar'){
-  const panM=new T.MeshStandardMaterial({color:0x1d4ed8,metalness:.75,roughness:.15,emissive:0x1e3a8a,emissiveIntensity:.35});
-  for(let r=-1;r<=1;r++){
-   for(let c=-1;c<=1;c++){
-    const st=box(.25,1.6,.25,dkM,c*4.6,.8,r*4.2);sg.add(st);
-    const pn=box(3.8,.15,2.8,panM,c*4.6,1.8,r*4.2);pn.rotation.x=.35;sg.add(pn);
-   }
-  }
-  prec.slotCols[slotIdx]={x0:wx-6.8,x1:wx+6.8,z0:wz-5.8,z1:wz+5.8,h:2.5};
- }else if(bid==='vault'){
-  sg.add(box(12,7.5,11,goldM,0,3.75,0),box(12.6,1,11.6,dkM,0,7.8,0));
-  const door=new T.Mesh(new T.CylinderGeometry(2.1,2.1,.4,18),dkM);door.rotation.x=Math.PI/2;door.position.set(0,3.2,5.6);sg.add(door);
-  const sp=siteSprite('$ MONEY VAULT',0xffd24a);sp.position.set(0,10.5,0);sp.scale.set(8.5,3,1);sg.add(sp);
-  prec.slotCols[slotIdx]={x0:wx-6.2,x1:wx+6.2,z0:wz-5.7,z1:wz+5.7,h:8.5};
  }
 }
 function collideEstates(p){
@@ -7760,11 +7719,10 @@ function renderJobHub(){
   const bgCost=marketPrice(8000),bgCnt=(R.guards||[]).length;
   const airCost=marketPrice(12000);
   const delCost=hasProp('hangar')?0:500,delLbl=delCost===0?'FREE':fmt(delCost)+' cr';
-  const inc=propIncomeTotal();
   const ownedFleet=FLEET_ITEMS.filter(fl=>hasFleet(fl.id));
   const hasUfo=hasSecret('secret_desert');
   const ownedCars=Object.keys(save.owned||{}).map(id=>CAR(id)).filter(Boolean);
-  body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Credits: <b style="color:var(--amber)">${fmt(save.credits)}</b>${inc?` · Empire Passive Income: <b style="color:var(--good)">+${fmt(inc)} / 30s</b>`:''}</p>
+  body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Credits: <b style="color:var(--amber)">${fmt(save.credits)}</b></p>
    <div class="jh-grid">
     <div class="jh-item"><h4>Bribe Police<small>${wantedOn?fmt(bribeCost)+' cr':'No Chase'}</small></h4><p>Pay off dispatch to instantly clear your wanted level.${hasProp('penthouse')?' (25% Penthouse discount active)':''}</p><div class="jh-act"><span style="font-size:12px;color:var(--mute)">${wantedOn?(wd.stars||1)+'★ Wanted':'Heat clear'}</span><button type="button" class="btn" data-jhsvc="bribe" ${(!wantedOn||save.credits<bribeCost)?'disabled':''}>Bribe (${fmt(bribeCost)})</button></div></div>
     <div class="jh-item"><h4>Emergency Repair & Kit<small>${repCost===0?'FREE':fmt(repCost)+' cr'}</small></h4><p>Refill Nitro, Jump Charge, +100 Armour, full Health & repair stolen vehicle damage.</p><div class="jh-act"><span style="font-size:12px;color:var(--good)">${repCost===0?'Auto Shop VIP':'Instant service'}</span><button type="button" class="btn" data-jhsvc="repair" ${save.credits<repCost?'disabled':''}>${repCost===0?'Repair (FREE)':'Repair ('+fmt(repCost)+')'}</button></div></div>
@@ -7791,14 +7749,13 @@ function renderJobHub(){
       <div style="font-size:13px;font-weight:700;margin-top:2px;color:${b?'var(--good)':'var(--cyan)'}">${b?b.n:'Empty Lot'}</div>
      </button>`;
     }).join('')}</div>
-    ${curBld?`<div class="jh-item active" style="margin-bottom:12px"><h4>Slot ${jhSlotIdx+1}: ${curBld.n}<small>${curBld.inc?'+'+fmt(curBld.inc)+'/30s':curBld.cat}</small></h4><p>${curBld.desc}</p><div class="jh-act"><span style="font-size:12px;color:var(--mute)">Replace below or clear slot</span><button type="button" class="btn sec" data-jhdemo="${activeLp.id}:${jhSlotIdx}">Demolish (+${fmt(Math.round(curBld.price*.5))} refund)</button></div></div>`:''}
+    ${curBld?`<div class="jh-item active" style="margin-bottom:12px"><h4>Slot ${jhSlotIdx+1}: ${curBld.n}<small>${curBld.cat}</small></h4><p>${curBld.desc}</p><div class="jh-act"><span style="font-size:12px;color:var(--mute)">Replace below or clear slot</span><button type="button" class="btn sec" data-jhdemo="${activeLp.id}:${jhSlotIdx}">Demolish (+${fmt(Math.round(curBld.price*.5))} refund)</button></div></div>`:''}
     <h4 style="margin:4px 0 8px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)">Build on Slot ${jhSlotIdx+1}</h4>
-    <div class="jh-grid">${PLOT_BUILDINGS.map(bl=>`<div class="jh-item"><h4>${bl.n}<small>${fmt(bl.price)} cr</small></h4><p>${bl.desc}</p><div class="jh-act"><span style="font-size:12px;color:var(--cyan)">${bl.cat}${bl.inc?' · +'+fmt(bl.inc)+'/30s':''}</span><button type="button" class="btn" data-jhbld="${activeLp.id}:${jhSlotIdx}:${bl.id}" ${save.credits<bl.price?'disabled':''}>Build (${fmt(bl.price)})</button></div></div>`).join('')}</div>`;
+    <div class="jh-grid">${PLOT_BUILDINGS.map(bl=>`<div class="jh-item"><h4>${bl.n}<small>${fmt(bl.price)} cr</small></h4><p>${bl.desc}</p><div class="jh-act"><span style="font-size:12px;color:var(--cyan)">${bl.cat}</span><button type="button" class="btn" data-jhbld="${activeLp.id}:${jhSlotIdx}:${bl.id}" ${save.credits<bl.price?'disabled':''}>Build (${fmt(bl.price)})</button></div></div>`).join('')}</div>`;
   }else{
-   const inc=estateIncomeTotal();
-   body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Credits: <b style="color:var(--amber)">${fmt(save.credits)}</b> · Houses &amp; Built Land Income: <b style="color:var(--good)">+${fmt(inc)} / 30s</b> · All homes &amp; land plots sit directly off the Central Highway!</p>
+   body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Credits: <b style="color:var(--amber)">${fmt(save.credits)}</b> · All walk-in homes &amp; buildable land plots sit directly off the Central Highway!</p>
     <h4 style="margin:6px 0 8px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--amber)">Buyable 3D Houses (Walk Inside &amp; Fast Travel)</h4>
-    <div class="jh-grid">${HOUSES.map(h=>{const own=hasHouse(h.id);return`<div class="jh-item ${own?'active':''}"><h4>${h.n}<small>${own?'OWNED':fmt(h.price)+' cr'}</small></h4><p>${h.loc} · +${fmt(h.inc)}/30s · ${h.desc}</p><div class="jh-act">${own?`<span style="font-size:12px;color:var(--good)">Walk-in Home Vault</span><button type="button" class="btn" data-jhtp="house:${h.id}">Visit Home</button>`:`<button type="button" class="btn sec" data-jhtp="house:${h.id}">Drive To</button><button type="button" class="btn" data-jhhouse="${h.id}" ${save.credits<h.price?'disabled':''}>Buy (${fmt(h.price)})</button>`}</div></div>`}).join('')}</div>
+    <div class="jh-grid">${HOUSES.map(h=>{const own=hasHouse(h.id);return`<div class="jh-item ${own?'active':''}"><h4>${h.n}<small>${own?'OWNED':fmt(h.price)+' cr'}</small></h4><p>${h.loc} · ${h.desc}</p><div class="jh-act">${own?`<span style="font-size:12px;color:var(--good)">Walk-in Home Vault</span><button type="button" class="btn" data-jhtp="house:${h.id}">Visit Home</button>`:`<button type="button" class="btn sec" data-jhtp="house:${h.id}">Drive To</button><button type="button" class="btn" data-jhhouse="${h.id}" ${save.credits<h.price?'disabled':''}>Buy (${fmt(h.price)})</button>`}</div></div>`}).join('')}</div>
     <h4 style="margin:14px 0 8px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)">Buildable Land Plots (6 Custom 3D Slots Each)</h4>
     <div class="jh-grid">${LAND_PLOTS.map(lp=>{const own=hasLand(lp.id),built=own?landSlots(lp.id).filter(Boolean).length:0;return`<div class="jh-item ${own?'active':''}"><h4>${lp.n}<small>${own?built+'/6 Built':fmt(lp.price)+' cr'}</small></h4><p>${lp.loc} · ${lp.desc}</p><div class="jh-act">${own?`<button type="button" class="btn sec" data-jhtp="land:${lp.id}">Visit Plot</button><button type="button" class="btn" data-jhopenplot="${lp.id}">Open Builder</button>`:`<button type="button" class="btn sec" data-jhtp="land:${lp.id}">Inspect</button><button type="button" class="btn" data-jhland="${lp.id}" ${save.credits<lp.price?'disabled':''}>Buy Land (${fmt(lp.price)})</button>`}</div></div>`}).join('')}</div>`;
   }
@@ -8413,23 +8370,23 @@ function shopPanel(){
      ${PLOT_BUILDINGS.map(bl=>`<div class="row"><div class="t"><b>${bl.n}</b><span>${bl.cat} &middot; ${bl.desc}</span></div><button type="button" class="btn" data-a="buildShopSlot" data-v="${activeLp.id}:${sIdx}:${bl.id}" ${save.credits<bl.price?'disabled':''}>${fmt(bl.price)}</button></div>`).join('<div class="hr" style="margin:8px 0"></div>')}
     </div>`;
   }else{
-   const hCnt=(save.houses||[]).length,lCnt=Object.keys(save.lands||{}).length,inc=estateIncomeTotal();
+   const hCnt=(save.houses||[]).length,lCnt=Object.keys(save.lands||{}).length;
    body=`<div class="stats"><div class="head"><b>Houses &amp; Buildable Land</b><span class="pill cls-A">${hCnt} Homes &middot; ${lCnt} Plots</span></div>
-     <p style="margin:0;color:var(--text)">Income: <b style="color:var(--good)">+${fmt(inc)} cr / 30s</b> &middot; Visit &amp; walk inside any home or build 3D structures on your land in Free Roam!</p></div>
+     <p style="margin:0;color:var(--text)">Visit &amp; walk inside any owned home for your private Home Vault &amp; fast travel, or build 3D structures on your land in Free Roam!</p></div>
     <div class="grp"><h3>Buyable 3D Houses</h3>
-     ${HOUSES.map(h=>{const own=hasHouse(h.id);return`<div class="row"><div class="t"><b>${h.n}</b><span>${h.loc} &middot; +${fmt(h.inc)}/30s &middot; ${h.desc}</span></div>${own?'<span style="color:var(--good);font-weight:600">Owned</span>':`<button type="button" class="btn" data-a="buyHouse" data-v="${h.id}" ${save.credits<h.price?'disabled':''}>${fmt(h.price)}</button>`}</div>`}).join('<div class="hr" style="margin:9px 0"></div>')}
+     ${HOUSES.map(h=>{const own=hasHouse(h.id);return`<div class="row"><div class="t"><b>${h.n}</b><span>${h.loc} &middot; ${h.desc}</span></div>${own?'<span style="color:var(--good);font-weight:600">Owned</span>':`<button type="button" class="btn" data-a="buyHouse" data-v="${h.id}" ${save.credits<h.price?'disabled':''}>${fmt(h.price)}</button>`}</div>`}).join('<div class="hr" style="margin:9px 0"></div>')}
     </div>
     <div class="grp"><h3>Buildable Land Plots (6 Slots Each)</h3>
      ${LAND_PLOTS.map(lp=>{const own=hasLand(lp.id),built=own?landSlots(lp.id).filter(Boolean).length:0;return`<div class="row"><div class="t"><b>${lp.n}</b><span>${lp.loc} &middot; ${lp.desc}</span></div>${own?`<button type="button" class="btn sec" data-a="openShopPlot" data-v="${lp.id}">Build (${built}/6)</button>`:`<button type="button" class="btn" data-a="buyLand" data-v="${lp.id}" ${save.credits<lp.price?'disabled':''}>${fmt(lp.price)}</button>`}</div>`}).join('<div class="hr" style="margin:9px 0"></div>')}
     </div>`;
   }
  }else if(sub==='props'){
-  const inc=propIncomeTotal(),cnt=(save.props||[]).length;
-  body=`<div class="stats"><div class="head"><b>Business Empire</b><span class="pill cls-A">${cnt}/${PROPERTIES.length} Owned</span></div>
-   <p style="margin:0;color:var(--text)">Total passive income (Businesses + Homes + Land): <b style="color:var(--good)">+${fmt(inc)} credits</b> every 30s in Free Roam</p></div>`+
+  const cnt=(save.props||[]).length;
+  body=`<div class="stats"><div class="head"><b>Business Perks</b><span class="pill cls-A">${cnt}/${PROPERTIES.length} Owned</span></div>
+   <p style="margin:0;color:var(--text)">Unlock permanent gameplay perks, discounts, and active job/heist bonuses — no idle money printing!</p></div>`+
    PROPERTIES.map(pr=>{
     const own=hasProp(pr.id);
-    return`<div class="row"><div class="t"><b>${pr.n}</b><span>${pr.loc} &middot; +${fmt(pr.inc)}/30s &middot; ${pr.perk}</span></div>${own?'<span style="color:var(--good);font-weight:600">Owned</span>':`<button type="button" class="btn" data-a="buyProp" data-v="${pr.id}" ${save.credits<pr.price?'disabled':''}>${fmt(pr.price)}</button>`}</div>`;
+    return`<div class="row"><div class="t"><b>${pr.n}</b><span>${pr.loc} &middot; ${pr.perk}</span></div>${own?'<span style="color:var(--good);font-weight:600">Owned</span>':`<button type="button" class="btn" data-a="buyProp" data-v="${pr.id}" ${save.credits<pr.price?'disabled':''}>${fmt(pr.price)}</button>`}</div>`;
    }).join('<div class="hr" style="margin:9px 0"></div>');
  }else if(sub==='fleet'){
   const cnt=(save.fleet||[]).length;
@@ -8757,7 +8714,7 @@ panel.addEventListener('click',e=>{
   case'pickShopSlot':ui.shopSlot=+v;renderPanel();break;
   case'buildShopSlot':{const[pid,si,bid]=v.split(':');buildOnPlot(pid,+si,bid);break}
   case'demoShopSlot':{const[pid,si]=v.split(':');demolishOnPlot(pid,+si);break}
-  case'buyProp':{const pr=PROPERTIES.find(x=>x.id===v);if(pr&&!hasProp(v)&&save.credits>=pr.price){save.credits-=pr.price;save.props=(save.props||[]).concat([v]);persist();toast('Purchased '+pr.n+'! (+'+fmt(pr.inc)+'/30s)');renderPanel()}break}
+  case'buyProp':{const pr=PROPERTIES.find(x=>x.id===v);if(pr&&!hasProp(v)&&save.credits>=pr.price){save.credits-=pr.price;save.props=(save.props||[]).concat([v]);persist();toast('Purchased '+pr.n+' — perk active!');renderPanel()}break}
   case'buyFleet':{const fl=FLEET_ITEMS.find(x=>x.id===v);if(fl&&!hasFleet(v)&&save.credits>=fl.price){save.credits-=fl.price;save.fleet=(save.fleet||[]).concat([v]);persist();toast('Bought '+fl.n+'! Press J in Free Roam to call it anytime');renderPanel()}break}
   case'buyPerk':{const pk=PERKS.find(x=>x.id===v);const lv=perkLv(v);if(pk&&lv<pk.costs.length&&save.credits>=pk.costs[lv]){save.credits-=pk.costs[lv];save.perks=save.perks||{};save.perks[v]=lv+1;persist();toast(pk.n+' Tier '+(lv+1)+' unlocked!');showCar(d,cfgOf(d.id));renderPanel()}break}
   case'spinWheel':{spinLuckyWheel(v==='high');renderPanel();break}
