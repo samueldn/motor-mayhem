@@ -262,6 +262,22 @@ p{margin:0 0 10px;color:var(--mute);line-height:1.45}
 .rm-foot .rm-go:disabled{opacity:.45;cursor:default}
 .rm-foot .rm-esc{padding:11px 14px;border-radius:8px;background:var(--raise);border:1px solid var(--line);color:var(--mute);font-family:var(--display);font-weight:600;font-size:17px}
 .rm-foot .rm-esc:hover{color:var(--text);border-color:var(--mute)}
+/* Hidden side-quest interactive puzzle modal */
+#sqModal{position:fixed;inset:0;z-index:26;display:flex;align-items:center;justify-content:center;background:#05070acc;padding:16px;backdrop-filter:blur(4px)}
+.sq-card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:14px;padding:18px 20px;width:min(460px,95vw);box-shadow:0 24px 64px #000000dd}
+.sq-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sq-hd h3{margin:0;font-family:var(--display);font-style:italic;font-weight:700;font-size:28px;line-height:1;color:var(--cyan)}
+.sq-sub{font-size:13px;color:var(--mute);margin:0 0 12px;line-height:1.4}
+.sq-body{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.sq-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--text)}
+.sq-row label{width:86px;color:var(--mute);font-weight:600}
+.sq-row input[type=range]{flex:1;accent-color:var(--cyan)}
+.sq-syms{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.sq-sym{padding:10px 4px;border-radius:9px;background:var(--raise);border:1.5px solid var(--line);color:var(--text);font-family:var(--display);font-weight:700;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .08s,border-color .1s,background .1s}
+.sq-sym:hover{border-color:var(--amber);transform:translateY(-1px)}
+.sq-sym.lit{border-color:var(--good);background:#123322;color:var(--good)}
+.sq-sym.bad{border-color:var(--bad);background:#3a1414}
+.sq-foot{display:flex;gap:8px;justify-content:flex-end}
 /* Vehicle weapon elevation crosshair */
 #vAim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:12;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 #vAim .va-ring{width:28px;height:28px;border:2px solid #ffb224dd;border-radius:50%;box-shadow:0 0 8px #000000aa,inset 0 0 6px #ffb22444;position:relative}
@@ -374,6 +390,14 @@ p{margin:0 0 10px;color:var(--mute);line-height:1.45}
     <div class="jh-hd"><h2 id="jhTitle">Job Tower &amp; Contract Board</h2><button type="button" class="ghost" id="jhClose">Close [J / Esc]</button></div>
     <div class="jh-tabs" id="jhTabs"></div>
     <div id="jhBody"></div>
+  </div>
+</div>
+<div id="sqModal" hidden>
+  <div class="sq-card">
+    <div class="sq-hd"><h3 id="sqTitle">Puzzle</h3><span id="sqMeta" style="font-family:var(--display);font-weight:700;font-size:17px;color:var(--amber)"></span></div>
+    <p class="sq-sub" id="sqSub"></p>
+    <div class="sq-body" id="sqBody"></div>
+    <div class="sq-foot"><button type="button" class="btn sec" id="sqClose">Close [Esc]</button></div>
   </div>
 </div>
 <div id="overlay" hidden></div>
@@ -542,7 +566,7 @@ const MILES=[
 /* ================= SAVE ================= */
 const KEY='heat-street-v1';
 function defCfg(d){return{paint:d.color,finish:'gloss',rim:d.rim||'#c8ccd2',rimSize:.5,wheelScale:1,bRound:.5,bHeight:1,bWidth:1,bLength:1,bTaper:.5,stripe:d.stripe||null,stripeMode:d.stripeMode||0,spoiler:d.wing||0,kit:d.kit||0,rack:false,bar:false,bull:false,glow:null,ride:d.ride||0,up:{engine:0,turbo:0,weight:0,susp:0,nitro:0},exotic:{},tyre:'road',tyreOwn:['road']}}
-function freshSave(){return{presents:{},v:2,credits:50000,owned:{golf:defCfg(CAR('golf'))},sel:'golf',best:{},races:0,wins:0,claimed:[],props:[],fleet:[],perks:{},finishes:[],houses:[],lands:{},secrets:[]}}
+function freshSave(){return{presents:{},v:2,credits:50000,owned:{golf:defCfg(CAR('golf'))},sel:'golf',best:{},races:0,wins:0,claimed:[],props:[],fleet:[],perks:{},finishes:[],houses:[],lands:{},secrets:[],miniQuests:[]}}
 let save=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.owned&&s.sel){if(!s.v){if(s.owned.golf&&!s.owned.golf.spoiler)s.owned.golf.spoiler=1;s.v=2}return Object.assign(freshSave(),s)}}catch(e){}return freshSave()})();
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 let DEV=false;const DEVC=999999999;try{DEV=localStorage.getItem('heat-street-editor')==='1'}catch(e){}
@@ -1442,6 +1466,7 @@ function worldGround(x,z,yq){
  for(const r of R.F.wr){const dx=x-r.x,dz=z-r.z,u=dx*r.fx+dz*r.fz;if(u<0||u>r.L)continue;const v=dx*r.fz-dz*r.fx;if(Math.abs(v)>r.W/2)continue;const hh=(r.h0||0)+(r.H-(r.h0||0))*u/r.L;if(hh>h)h=hh}
  for(const q of (R.F.pipes||[])){const dx=x-q.x,dz=z-q.z,hh=pipeHeight(q,dx*q.fx+dz*q.fz,dx*q.fz-dz*q.fx);if(hh>0&&hh>h)h=hh}
  for(const b of (R.F.bumps||[])){const dx=x-b.x,dz=z-b.z,d2=dx*dx+dz*dz;if(d2<b.r*b.r){const hh=(b.y0||0)+b.h*Math.pow(Math.cos(Math.PI*Math.sqrt(d2)/(2*b.r)),2);if(hh>h)h=hh}}
+ if(R.sidePlats&&R.sidePlats.length){const yy=yq===undefined?(R.player.foot?R.player.foot.y:R.player.y):yq;for(const pl of R.sidePlats){if(x>=pl.x0&&x<=pl.x1&&z>=pl.z0&&z<=pl.z1&&yy>=pl.y-1.15&&pl.y>h)h=pl.y}}
  return h;
 }
 function rectHit(p,r,minx,maxx,minz,maxz,ymin,ymax){
@@ -2240,7 +2265,7 @@ function updateWorld(dt){
  if(R.job)updateJob(dt);
  if(R.exp)updateWorldExpansion(dt);
  updateGadgets(dt);
- updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);
+ updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);updateSideQuests(dt);
  for(let q=R.F.fly.length-1;q>=0;q--){
   const it=R.F.fly[q];it.t+=dt;it.x+=it.vx*dt;it.z+=it.vz*dt;it.vy-=18*dt;it.y=Math.max(0,it.y+it.vy*dt);
   if(it.y===0&&it.vy<0){it.vy*=-.3;it.vx*=.8;it.vz*=.8}
@@ -2337,7 +2362,7 @@ function updateHudWorld(){
  (R.players||[p]).forEach(q1=>{const q=q1.foot||q1,cx=mx(q.x),cy=mz(q.z);x.save();x.translate(cx,cy);x.rotate(-q.h);x.fillStyle=q1.slot===1?'#46d1f2':'#ffb224';x.beginPath();x.moveTo(0,-6);x.lineTo(4.2,4.5);x.lineTo(0,2.2);x.lineTo(-4.2,4.5);x.closePath();x.fill();x.restore()});
 }
 function startWorld(pl,job,opts){
- endSplit();closeJobHub();closeRobMini();
+ endSplit();closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();
  const d=CAR(save.sel);let cfg=cfgOf(save.sel);
  if(job==='taxi')cfg=Object.assign({},cfg,{paint:'#f2c200',finish:'gloss',stripeMode:0});
  else if(job==='delivery')cfg=Object.assign({},cfg,{paint:'#ff6a00',finish:'gloss',stripeMode:0});
@@ -2359,6 +2384,7 @@ function startWorld(pl,job,opts){
   setupBase(R.W.zoneById.desert);
   setupEstates(R.scene,R.F);
   setupSecrets(R.scene);
+  setupSideQuests(R.scene);
  }
  if(!job&&!split)setupWorldExpansion(pl);
  $('#hTaxi').hidden=!(job||R.heists||R.chop||R.base||R.exp);
@@ -4074,6 +4100,7 @@ function stepBullets(dt){
    if(R.W.solid&&b.y<14&&R.W.solid(b.x,b.z)){dead=true;break}
    if(R.wanted&&R.wanted.heli){const hl=R.wanted.heli;if(Math.hypot(b.x-hl.x,b.z-hl.z)<4.5&&Math.abs(b.y-hl.y)<3.6){damagePoliceHeli(b.pow);dead=true;break}}
    if(typeof hitExpansionBullet==='function'&&hitExpansionBullet(b)){dead=true;break}
+   if(typeof hitSideQuestBullet==='function'&&hitSideQuestBullet(b)){dead=true;break}
    if(R.base){for(const m of R.base.soldiers){if(m.down!==undefined)continue;if(b.hit&&b.hit.has(m))continue;const dx=b.x-m.x,dz=b.z-m.z;if(dx*dx+dz*dz<.8&&Math.abs(b.y-(m.y||0)-1)<1.4){soldierDamage(m,b.pow);if(b.pierce)b.hit.add(m);else{dead=true;break}}}if(dead)break}
    if(R.gangs){for(const z of R.gangs.zones){for(const m of z.members){if(m.down!==undefined)continue;if(b.hit&&b.hit.has(m))continue;const dx=b.x-m.x,dz=b.z-m.z;if(dx*dx+dz*dz<.8&&Math.abs(b.y-1)<1.4){gangDamage(m,b.pow);if(b.pierce)b.hit.add(m);else{dead=true;break}}}if(dead)break}if(dead)break}
    if(R.heists&&R.heists.rooms&&b.y<RH){for(const rm of R.heists.rooms){if(b.x<rm.x0-1||b.x>rm.x1+1||b.z<rm.z0-1||b.z>rm.z1+1)continue;for(const n of rm.npcs){if(n.down!==undefined)continue;if(b.hit&&b.hit.has(n))continue;const dx=b.x-n.x,dz=b.z-n.z;if(dx*dx+dz*dz<.75&&Math.abs(b.y-(FLOOR_Y+1))<1.4){hitNpc(n,b.pow,rm);if(b.pierce)b.hit.add(n);else{dead=true;break}}}if(dead)break}if(dead)break}
@@ -4107,6 +4134,7 @@ function boom(x,y,z,RAD){RAD=RAD||10;
  for(const c of R.traffic){const d=Math.hypot(c.x-x,c.z-z);if(d<RAD)c.v*=.25}
  if(R.wanted&&R.wanted.heli){const hl=R.wanted.heli;if(Math.hypot(hl.x-x,hl.y-y,hl.z-z)<RAD+5)damagePoliceHeli(12)}
  if(typeof hitExpansionBoom==='function')hitExpansionBoom(x,y,z,RAD);
+ if(typeof hitSideQuestBoom==='function')hitSideQuestBoom(x,y,z,RAD);
  if(R.base)for(const m of R.base.soldiers){if(m.down!==undefined)continue;if(Math.hypot(m.x-x,m.z-z)<RAD&&Math.abs(y-R.base.gy)<8)soldierDamage(m,99)}
  if(R.gangs)for(const zn of R.gangs.zones)for(const m of zn.members){if(m.down!==undefined)continue;if(Math.hypot(m.x-x,m.z-z)<RAD&&Math.abs(y)<8)gangDamage(m,99)}
  if(R.heists&&R.heists.rooms&&Math.abs(y-FLOOR_Y)<8)for(const rm of R.heists.rooms)for(const n of rm.npcs){if(n.down!==undefined)continue;if(Math.hypot(n.x-x,n.z-z)<RAD)hitNpc(n,99,rm)}
@@ -4119,7 +4147,7 @@ function stepGrenades(dt){
   if((R.W.solid&&g.y<14&&R.W.solid(nx,nz))||(g.y<RH&&roomWall(nx,nz))){if(g.rocket)g.t=0;else{g.vx*=-.4;g.vz*=-.4}}else{g.x=nx;g.z=nz}
   g.y+=g.vy*dt;
   const gy=worldGround(g.x,g.z,g.y);
-  if(g.rocket){if(g.y<gy+.3)g.t=0;if(R.wanted&&R.wanted.heli&&Math.hypot(R.wanted.heli.x-g.x,R.wanted.heli.y-g.y,R.wanted.heli.z-g.z)<5.5)g.t=0;if(typeof hitExpansionRocket==='function'&&hitExpansionRocket(g))g.t=0;for(const c of R.traffic){if(Math.hypot(c.x-g.x,c.z-g.z)<3&&g.y>=(c.y||0)-.5&&g.y-(c.y||0)<3){g.t=0;break}}}
+  if(g.rocket){if(g.y<gy+.3)g.t=0;if(R.wanted&&R.wanted.heli&&Math.hypot(R.wanted.heli.x-g.x,R.wanted.heli.y-g.y,R.wanted.heli.z-g.z)<5.5)g.t=0;if(typeof hitExpansionRocket==='function'&&hitExpansionRocket(g))g.t=0;if(typeof hitSideQuestRocket==='function'&&hitSideQuestRocket(g))g.t=0;for(const c of R.traffic){if(Math.hypot(c.x-g.x,c.z-g.z)<3&&g.y>=(c.y||0)-.5&&g.y-(c.y||0)<3){g.t=0;break}}}
   if(g.y<gy+.14){g.y=gy+.14;if(g.vy<0)g.vy*=-.35;g.vx*=.82;g.vz*=.82;if(Math.abs(g.vy)<1)g.vy=0}
   g.m.position.set(g.x,g.y,g.z);if(!g.rocket)g.m.rotation.x+=dt*8;
   if(g.t<=0){boom(g.x,g.y,g.z,g.rad);if(g.cluster){for(let k=0;k<g.cluster;k++){const a=Math.random()*6.28,mm=new T.Mesh(GRG,GRM);mm.position.set(g.x,g.y+.5,g.z);R.scene.add(mm);R.gren.push({m:mm,x:g.x,y:g.y+.5,z:g.z,vx:Math.cos(a)*8,vz:Math.sin(a)*8,vy:6,t:.7+Math.random()*.4,rad:8,cluster:0,rocket:false})}}R.scene.remove(g.m);R.gren.splice(q,1)}
@@ -6016,6 +6044,7 @@ addEventListener('keydown',e=>{
  heldC.add(e.code);
  if(mode==='race'){
   if(R&&R.jobHubOpen){if(!e.repeat&&(e.key==='Escape'||e.key==='j'||e.key==='J')){closeJobHub();e.preventDefault()}return}
+  if(R&&R.sideModal){if(!e.repeat&&typeof sidePuzzleKey==='function')sidePuzzleKey(e);if(e.key===' '||e.key==='Enter'||e.key==='Escape')e.preventDefault();return}
   if(R&&R.mini&&!paused){if(!e.repeat)robMiniKey(e);else if(e.key===' '||e.key==='Enter'||e.key==='Escape')e.preventDefault();return}
   if(R&&R.split&&(e.code==='Slash'||e.code==='Enter'||e.code==='Backspace'))e.preventDefault();
   if(KMAP[e.key]){held.add(normK(e.key));syncKeys();e.preventDefault()}
@@ -6942,6 +6971,786 @@ function drawSecretsMini(x,sc,mx,mz){
  }
 }
 
+/* ================= UNMARKED HIDDEN SIDE QUESTS (16 VARIED CHALLENGES — NO MAP MARKERS, NOT ON JOB BOARD) ================= */
+const SIDE_QUESTS=[
+ {id:'sq_dt_parkour',zone:'downtown',pos:[-336,-336],n:'Crane Sky Parkour',kind:'parkour',kindLabel:'On-Foot Obstacle Course',pay:5500,gadget:'emp',propName:'Yellow Scaffold Tower'},
+ {id:'sq_dt_lights',zone:'downtown',pos:[280,-280],n:'Neon Signal Grid',kind:'lights',kindLabel:'3×3 Lights-Out Floor Puzzle',pay:5000,gadget:'c4',propName:'Neon Junction Grid'},
+ {id:'sq_ap_drones',zone:'airport',pos:[-340,25],n:'Rogue Drone Intercept',kind:'drones',kindLabel:'Aerial Target Shooting',pay:6000,gadget:'armour',propName:'Old Airfield Kiosk'},
+ {id:'sq_ap_hoops',zone:'airport',pos:[340,35],n:'Sky Ring Precision Run',kind:'hoops',kindLabel:'Aerial Flying Obstacle Course',pay:7000,propName:'Checkered Windsock'},
+ {id:'sq_fo_simon',zone:'forest',pos:[210,-190],n:'Whispering Stone Circle',kind:'simon',kindLabel:'Musical Memory Puzzle',pay:5500,propName:'Ancient Rune Circle'},
+ {id:'sq_fo_lava',zone:'forest',pos:[-240,165],n:'Emerald Bog Hopper',kind:'lava',kindLabel:'Floor-is-Lava Parkour',pay:5500,gadget:'armour',propName:'Bog Trailhead Sign'},
+ {id:'sq_de_sniper',zone:'desert',pos:[-245,215],n:'Canyon Target Range',kind:'sniper',kindLabel:'Pop-Up Sharpshooter Gallery',pay:6000,gadget:'emp',propName:'Desert Range Bench'},
+ {id:'sq_de_radar',zone:'desert',pos:[195,195],n:'Buried Radar Dish',kind:'radar',kindLabel:'Oscilloscope Wave Puzzle',pay:5000,propName:'Buried Satellite Dish'},
+ {id:'sq_su_slalom',zone:'suburb',pos:[185,-235],n:'Cul-de-Sac Cone Slalom',kind:'slalom',kindLabel:'Precision Driving Slalom',pay:5000,propName:'Cone Slalom Gate'},
+ {id:'sq_su_arcade',zone:'suburb',pos:[-240,195],n:'Alley Retro Arcade',kind:'arcade',kindLabel:'Reflex Rhythm Mini-Game',pay:4500,propName:'Retro Arcade Cabinet'},
+ {id:'sq_st_gauntlet',zone:'stunt',pos:[-195,-155],n:'Skyline Ramp Gauntlet',kind:'gauntlet',kindLabel:'Stunt Driving Obstacle Course',pay:7000,propName:'Stunt Gauntlet Arch'},
+ {id:'sq_st_bowling',zone:'stunt',pos:[185,175],n:'Giant Car Bowling',kind:'bowling',kindLabel:'3D Physics Vehicle Bowling',pay:5500,propName:'Giant Bowling Trophy'},
+ {id:'sq_sn_laser',zone:'snowfields',pos:[-210,-175],n:'Frozen Prism Relays',kind:'laser',kindLabel:'3D Laser Mirror Puzzle',pay:6000,gadget:'c4',propName:'Frozen Laser Emitter'},
+ {id:'sq_sn_drift',zone:'snowfields',pos:[215,175],n:'Glacier Drift Charge',kind:'drift',kindLabel:'Continuous Ice Drift Trial',pay:5500,propName:'Frost Core Generator'},
+ {id:'sq_is_soccer',zone:'island',pos:[-260,25],n:'Tropic Mega-Ball Goal',kind:'soccer',kindLabel:'3D Vehicle Physics Soccer',pay:5500,propName:'Beach Mega-Ball Pitch'},
+ {id:'sq_is_riddle',zone:'island',pos:[150,-220],n:'Sunken Cove Tiki Riddle',kind:'riddle',kindLabel:'Ancient Symbol Cipher Puzzle',pay:5000,propName:'Carved Tiki Tablet'}
+];
+const hasSideQuest=id=>!!(save.miniQuests&&save.miniQuests.includes(id));
+
+function setupSideQuests(scene){
+ if(!R||!R.connected)return;
+ R.sidePlats=[];
+ const SQ={spots:[],active:null,hadPrompt:false};
+ const stM=new T.MeshStandardMaterial({color:0x4b5563,roughness:.85});
+ const wdM=new T.MeshStandardMaterial({color:0x7c4f2b,roughness:.88});
+ const yelM=new T.MeshStandardMaterial({color:0xf59e0b,roughness:.45,metalness:.3});
+ const cyM=new T.MeshStandardMaterial({color:0x38bdf8,emissive:0x0ea5e9,emissiveIntensity:.6,roughness:.2});
+ const orM=new T.MeshStandardMaterial({color:0xff6a00,emissive:0x7c2d12,emissiveIntensity:.35,roughness:.45});
+ const whM=new T.MeshStandardMaterial({color:0xf8fafc,roughness:.4});
+ const rdM=new T.MeshStandardMaterial({color:0xef4444,roughness:.4});
+ const dkM=new T.MeshStandardMaterial({color:0x1e2530,roughness:.55,metalness:.35});
+ for(const q of SIDE_QUESTS){
+  const Z=R.W.zoneById&&R.W.zoneById[q.zone];if(!Z)continue;
+  const wx=Z.ox+q.pos[0],wz=Z.oz+q.pos[1],wy=worldGround(wx,wz,0);
+  const g=new T.Group();g.position.set(wx,wy,wz);scene.add(g);
+  // Subtle natural 3D landmark per quest (NO tall sky-beams, NO minimap icons!)
+  if(q.kind==='parkour'){
+   for(const sx of [-1.8,1.8])for(const sz of [-1.2,1.2])g.add(box(.22,3.4,.22,yelM,sx,1.7,sz));
+   g.add(box(4,.25,2.8,dkM,0,3.2,0),box(4,.25,2.8,yelM,0,.15,0));
+  }else if(q.kind==='lights'){
+   g.add(box(1.1,2.2,.8,dkM,0,1.1,-6.8),box(.8,.6,.85,cyM,0,1.6,-6.8));
+   for(let r=0;r<3;r++)for(let c=0;c<3;c++)g.add(box(2.7,.14,2.7,dkM,(c-1)*3.2,.08,(r-1)*3.2));
+  }else if(q.kind==='drones'){
+   g.add(box(2.4,2.6,2.0,stM,0,1.3,0),box(2.6,.25,2.2,yelM,0,2.7,0),box(.12,2.2,.12,dkM,.8,3.8,0));
+   const orb=new T.Mesh(new T.SphereGeometry(.26,10,8),orM);orb.position.set(.8,4.9,0);g.add(orb);
+  }else if(q.kind==='hoops'){
+   g.add(box(.18,5.5,.18,whM,0,2.75,0));
+   const sock=new T.Mesh(new T.ConeGeometry(.65,2.6,10),orM);sock.rotation.z=-Math.PI/2;sock.position.set(1.3,5.1,0);g.add(sock);
+  }else if(q.kind==='simon'){
+   const cols=[0x22c55e,0x38bdf8,0xf59e0b,0xc084fc];
+   g.add(box(1.5,1.2,1.5,stM,0,.6,0));
+   for(let k=0;k<4;k++){
+    const a=k*Math.PI/2,pm=new T.MeshStandardMaterial({color:cols[k],emissive:cols[k],emissiveIntensity:.25,roughness:.5});
+    g.add(box(1.3,3.2,1.3,stM,Math.cos(a)*6.5,1.6,Math.sin(a)*6.5),box(.9,.9,1.45,pm,Math.cos(a)*6.5,2.3,Math.sin(a)*6.5));
+   }
+  }else if(q.kind==='lava'){
+   g.add(box(.24,2.6,.24,wdM,0,1.3,0),box(1.8,.75,.16,wdM,0,2.2,0));
+   const bog=new T.Mesh(new T.PlaneGeometry(24,14),new T.MeshBasicMaterial({color:0x10b981,transparent:true,opacity:.32,side:T.DoubleSide}));
+   bog.rotation.x=-Math.PI/2;bog.position.set(0,.12,15);g.add(bog);
+  }else if(q.kind==='sniper'){
+   g.add(box(3.4,.2,1.4,wdM,0,1.1,0),box(.2,1.1,1.2,wdM,-1.4,.55,0),box(.2,1.1,1.2,wdM,1.4,.55,0));
+   const tgt=new T.Mesh(new T.CylinderGeometry(.7,.7,.14,16),rdM);tgt.rotation.x=Math.PI/2;tgt.position.set(0,2.0,-.6);g.add(tgt);
+  }else if(q.kind==='radar'){
+   const base=new T.Mesh(new T.CylinderGeometry(1.4,2.0,1.6,12),stM);base.position.y=.8;g.add(base);
+   const dish=new T.Mesh(new T.SphereGeometry(2.6,14,10,0,Math.PI*2,0,Math.PI/2.4),whM);dish.rotation.x=Math.PI+.55;dish.position.set(0,2.9,0);g.add(dish);
+   g.add(box(.14,2.0,.14,cyM,0,3.1,.7));
+  }else if(q.kind==='slalom'){
+   for(const sx of [-4,4]){const cn=new T.Mesh(new T.ConeGeometry(.55,1.8,10),orM);cn.position.set(sx,.9,0);g.add(cn)}
+  }else if(q.kind==='arcade'){
+   const pinkM=new T.MeshStandardMaterial({color:0xf43f5e,emissive:0xe11d48,emissiveIntensity:.65});
+   g.add(box(1.3,2.5,1.1,dkM,0,1.25,0),box(1.0,.85,.12,cyM,0,1.65,.54),box(1.1,.3,.14,pinkM,0,2.28,.54),box(1.1,.18,.45,yelM,0,1.15,.65));
+  }else if(q.kind==='gauntlet'){
+   g.add(box(.7,6.2,.7,orM,-5.5,3.1,0),box(.7,6.2,.7,orM,5.5,3.1,0),box(11.8,.8,.8,dkM,0,6.2,0));
+  }else if(q.kind==='bowling'){
+   const pin=new T.Mesh(new T.CylinderGeometry(.35,.75,3.4,12),whM);pin.position.y=1.7;g.add(pin);
+   const band=new T.Mesh(new T.CylinderGeometry(.48,.52,.35,12),rdM);band.position.y=2.35;g.add(band);
+  }else if(q.kind==='laser'){
+   g.add(box(1.5,2.2,1.5,stM,0,1.1,0));
+   const cr=new T.Mesh(new T.OctahedronGeometry(.75,0),cyM);cr.position.y=2.7;g.add(cr);
+  }else if(q.kind==='drift'){
+   g.add(box(2.0,2.8,2.0,dkM,0,1.4,0),box(1.2,1.4,2.1,cyM,0,1.5,0));
+   const rn=new T.Mesh(new T.RingGeometry(36,38,40),new T.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.28,side:T.DoubleSide}));
+   rn.rotation.x=-Math.PI/2;rn.position.y=.16;g.add(rn);
+  }else if(q.kind==='soccer'){
+   const ball=new T.Mesh(new T.SphereGeometry(1.4,14,12),whM);ball.position.set(0,1.4,0);g.add(ball);
+   g.add(box(.3,4.2,.3,whM,-6,2.1,54),box(.3,4.2,.3,whM,6,2.1,54),box(12.3,.3,.3,whM,0,4.2,54));
+  }else if(q.kind==='riddle'){
+   g.add(box(1.6,2.1,.45,stM,0,1.05,0),box(1.1,1.1,.52,yelM,0,1.25,0));
+   for(let k=0;k<5;k++){const a=-1.2+k*.6;g.add(box(.7,2.4,.7,wdM,Math.sin(a)*5.5,1.2,-Math.cos(a)*5.5))}
+  }
+  SQ.spots.push({q,Z,x:wx,y:wy,z:wz,g});
+ }
+ R.sideQuests=SQ;
+}
+
+function cleanupSideQuest(){
+ if(!R||!R.sideQuests||!R.sideQuests.active)return;
+ const A=R.sideQuests.active;
+ if(A.g)R.scene.remove(A.g);
+ if(A.plats&&R.sidePlats){for(const pl of A.plats){const i=R.sidePlats.indexOf(pl);if(i>=0)R.sidePlats.splice(i,1)}}
+ if(A.wr&&R.F&&R.F.wr){for(const w of A.wr){const i=R.F.wr.indexOf(w);if(i>=0)R.F.wr.splice(i,1)}}
+ if(A.boosts&&R.F&&R.F.boosts){for(const b of A.boosts){const i=R.F.boosts.indexOf(b);if(i>=0)R.F.boosts.splice(i,1)}}
+ if(A.jpads&&R.F&&R.F.jpads){for(const j of A.jpads){const i=R.F.jpads.indexOf(j);if(i>=0)R.F.jpads.splice(i,1)}}
+ R.sideQuests.active=null;
+}
+
+function completeSideQuest(qid,customMsg){
+ const q=SIDE_QUESTS.find(x=>x.id===qid);if(!q)return;
+ cleanupSideQuest();
+ closeSidePuzzle();
+ const first=!hasSideQuest(qid);
+ const pay=first?q.pay:Math.round(q.pay*.35);
+ save.credits+=pay;
+ if(first){save.miniQuests=(save.miniQuests||[]).concat([qid])}
+ if(q.gadget&&first){const gd=getGadgets();gd[q.gadget]=(gd[q.gadget]||0)+1;if(typeof updateGadgetHud==='function')updateGadgetHud()}
+ persist();updateWallet();
+ robTone(620,.14,'triangle',.22);setTimeout(()=>robTone(860,.2,'triangle',.24),140);setTimeout(()=>robTone(1120,.26,'triangle',.22),300);
+ const extra=first&&q.gadget?' + 1 '+q.gadget.toUpperCase():'';
+ msg((customMsg||q.n+' COMPLETE!')+' +'+fmt(pay)+' cr'+extra+(first?' ('+(save.miniQuests.length)+'/'+SIDE_QUESTS.length+' hidden challenges!)':' (replay bonus)'));
+}
+
+function startSideQuest(qid){
+ if(!R||!R.sideQuests)return;
+ const sp=R.sideQuests.spots.find(s=>s.q.id===qid);if(!sp)return;
+ const q=sp.q;
+ // Modal-based interactive puzzles open directly without spawning temporary 3D courses
+ if(q.kind==='radar'||q.kind==='arcade'||q.kind==='riddle'){openSidePuzzle(q);return}
+ cleanupSideQuest();
+ const g=new T.Group();R.scene.add(g);
+ const A={q,sp,g,t:0,plats:[],wr:[],boosts:[],jpads:[],state:{}};
+ const wx=sp.x,wy=sp.y,wz=sp.z;
+ const cyM=new T.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,emissiveIntensity:.55,roughness:.25});
+ const gdM=new T.MeshStandardMaterial({color:0xffd24a,emissive:0xb45309,emissiveIntensity:.55,roughness:.25});
+ const gnM=new T.MeshStandardMaterial({color:0x22c55e,emissive:0x15803d,emissiveIntensity:.6,roughness:.25});
+ const orM=new T.MeshStandardMaterial({color:0xff6a00,emissive:0x9a3412,emissiveIntensity:.45,roughness:.4});
+ const dkM=new T.MeshStandardMaterial({color:0x1e2530,roughness:.55,metalness:.4});
+ const rdM=new T.MeshStandardMaterial({color:0xef4444,emissive:0x991b1b,emissiveIntensity:.55,roughness:.3});
+ const whM=new T.MeshStandardMaterial({color:0xf8fafc,roughness:.35});
+
+ if(q.kind==='parkour'){
+  // 6 solid elevated sky-platforms with glowing jump pads leading to a floating Summit Bell!
+  const steps=[[0,0,1.6],[6.5,0,3.4],[13,5.5,5.2],[6.5,11,7.0],[0,11,8.8],[-6.5,5.5,10.6]];
+  steps.forEach(([ox,oz,oy],i)=>{
+   const px=wx+ox,pz=wz+oz,py=wy+oy,w=4.4;
+   const m=box(w,.4,w,i===steps.length-1?gdM:cyM,px,py-.2,pz);g.add(m);
+   const pl={x0:px-w/2,x1:px+w/2,z0:pz-w/2,z1:pz+w/2,y:py};R.sidePlats.push(pl);A.plats.push(pl);
+   if(i<steps.length-1){
+    const jp={x:px,z:pz,y:py,r:1.7};R.F.jpads.push(jp);A.jpads.push(jp);
+    const jr=new T.Mesh(new T.RingGeometry(.9,1.5,20),new T.MeshBasicMaterial({color:0x59e08a,side:T.DoubleSide}));
+    jr.rotation.x=-Math.PI/2;jr.position.set(px,py+.06,pz);g.add(jr);
+   }
+  });
+  const top=steps[steps.length-1];
+  const bell=new T.Mesh(new T.OctahedronGeometry(1.1,0),gdM);bell.position.set(wx+top[0],wy+top[2]+1.6,wz+top[1]);g.add(bell);
+  A.state={goal:[wx+top[0],wy+top[2]+1.2,wz+top[1]],bell,climbed:false};
+  msg('CRANE SKY PARKOUR: Get on foot [E] and climb all 6 neon platforms to the Golden Bell!');
+ }else if(q.kind==='lights'){
+  // 3x3 physical Lights-Out floor grid: guaranteed 3-step solvable!
+  const grid=[[1,1,1],[1,1,1],[1,1,1]];
+  const flip=(r,c)=>{for(const[dr,dc]of[[0,0],[-1,0],[1,0],[0,-1],[0,1]]){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<3&&nc>=0&&nc<3)grid[nr][nc]=1-grid[nr][nc]}};
+  flip(0,0);flip(1,1);flip(2,2);
+  const tiles=[];
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+   const tx=wx+(c-1)*3.2,tz=wz+(r-1)*3.2,ty=worldGround(tx,tz,0);
+   const mat=new T.MeshStandardMaterial({color:grid[r][c]?0x22c55e:0x1e293b,emissive:grid[r][c]?0x16a34a:0x0f172a,emissiveIntensity:grid[r][c]?.7:.15,roughness:.3});
+   const m=box(2.7,.22,2.7,mat,tx,ty+.14,tz);g.add(m);
+   tiles.push({r,c,x:tx,z:tz,m,mat});
+  }
+  A.state={grid,tiles,lastKey:null,flip};
+  msg('NEON SIGNAL GRID: Step on tiles to toggle them & neighbors — light ALL 9 green! (F at box to reset)');
+ }else if(q.kind==='drones'){
+  const drones=[];
+  for(let k=0;k<6;k++){
+   const dg=new T.Group();
+   const body=new T.Mesh(new T.OctahedronGeometry(1.05,0),rdM);dg.add(body);
+   const ring=new T.Mesh(new T.TorusGeometry(1.45,.14,8,20),cyM);ring.rotation.x=Math.PI/2;dg.add(ring);
+   const ph=k*1.05,rad=16+k*5,alt=wy+9+(k%3)*3.2;
+   dg.position.set(wx+Math.cos(ph)*rad,alt,wz+Math.sin(ph)*rad);g.add(dg);
+   drones.push({g:dg,x:dg.position.x,y:alt,z:dg.position.z,ph,rad,alt,spd:1.1+k*.14,dead:false});
+  }
+  A.state={targets:drones,hit:0,time:45,kind:'drone'};
+  msg('ROGUE DRONE INTERCEPT: Shoot down all 6 hovering drones within 45s (any gun or vehicle weapon)!');
+ }else if(q.kind==='hoops'){
+  const pts=[[0,90,26],[130,150,34],[220,40,42],[140,-110,32],[0,-90,24]];
+  const hoops=pts.map(([ox,oz,oy],i)=>{
+   const hx=wx+ox,hz=wz+oz,hy=wy+oy;
+   const m=new T.Mesh(new T.TorusGeometry(9.5,.55,10,32),i===0?gdM.clone():cyM.clone());
+   m.position.set(hx,hy,hz);if(i>0){const pv=pts[i-1];m.rotation.y=Math.atan2(ox-pv[0],oz-pv[1])}
+   g.add(m);return{x:hx,y:hy,z:hz,m};
+  });
+  A.state={hoops,idx:0,time:75};
+  msg('SKY RING PRECISION RUN: Fly through all 5 golden-cyan sky rings in order within 75s!');
+ }else if(q.kind==='simon'){
+  const cols=[0x22c55e,0x38bdf8,0xf59e0b,0xc084fc],names=['GREEN','BLUE','AMBER','VIOLET'];
+  const stones=[];
+  for(let k=0;k<4;k++){
+   const a=k*Math.PI/2,sx=wx+Math.cos(a)*6.5,sz=wz+Math.sin(a)*6.5,sy=worldGround(sx,sz,0);
+   const mat=new T.MeshStandardMaterial({color:cols[k],emissive:cols[k],emissiveIntensity:.18,roughness:.3});
+   const orb=new T.Mesh(new T.OctahedronGeometry(.85,0),mat);orb.position.set(sx,sy+4.0,sz);g.add(orb);
+   stones.push({k,name:names[k],x:sx,z:sz,orb,mat,freq:360+k*110});
+  }
+  const mkSeq=len=>Array.from({length:len},()=>Math.floor(Math.random()*4));
+  A.state={stones,round:1,seq:mkSeq(3),showIdx:0,showT:.5,phase:'show',inIdx:0,lastNear:-1,mkSeq};
+  msg('WHISPERING STONE CIRCLE: Watch the 4 rune stones flash, then step up to them in the same order!');
+ }else if(q.kind==='lava'){
+  const steps=[[0,4,1.6],[-3.8,8.2,1.9],[2.4,11.6,2.1],[-2.8,15.2,2.2],[3.2,18.4,2.4],[-1.6,21.6,2.4],[0,25.4,2.5]];
+  steps.forEach(([ox,oz,oy],i)=>{
+   const px=wx+ox,pz=wz+oz,py=worldGround(px,pz,0)+oy,r=2.1;
+   const st=new T.Mesh(new T.CylinderGeometry(r,r*1.12,oy+.4,12),i===steps.length-1?gdM:new T.MeshStandardMaterial({color:0x7c4f2b,roughness:.85}));
+   st.position.set(px,py-oy/2-.2,pz);g.add(st);
+   const pl={x0:px-r,x1:px+r,z0:pz-r,z1:pz+r,y:py};R.sidePlats.push(pl);A.plats.push(pl);
+  });
+  const top=steps[steps.length-1],gx=wx+top[0],gz=wz+top[1],gy=worldGround(gx,gz,0)+top[2];
+  const chest=box(1.5,1.1,1.0,gdM,gx,gy+.55,gz);g.add(chest);
+  A.state={start:[wx,worldGround(wx,wz+4,0)+1.8,wz+4],goal:[gx,gy,gz],chest,started:false};
+  msg('EMERALD BOG HOPPER: Get on foot [E] and hop across all 7 stumps to the Golden Chest without touching the bog!');
+ }else if(q.kind==='sniper'){
+  const targets=[];
+  const offs=[[-16,22,2.4],[18,28,3.2],[-6,36,4.0],[24,42,3.0],[-22,48,4.6],[8,54,3.8],[0,64,5.2]];
+  offs.forEach(([ox,oz,oh],i)=>{
+   const tx=wx+ox,tz=wz+oz,ty=worldGround(tx,tz,0)+oh;
+   const tg=new T.Group();tg.position.set(tx,ty,tz);
+   const d1=new T.Mesh(new T.CylinderGeometry(1.5,1.5,.22,18),rdM);d1.rotation.x=Math.PI/2;tg.add(d1);
+   const d2=new T.Mesh(new T.CylinderGeometry(.85,.85,.28,16),whM);d2.rotation.x=Math.PI/2;tg.add(d2);
+   const d3=new T.Mesh(new T.CylinderGeometry(.38,.38,.34,14),rdM);d3.rotation.x=Math.PI/2;tg.add(d3);
+   g.add(tg);
+   targets.push({g:tg,x:tx,y:ty,z:tz,bx:tx,ph:i*1.2,mv:i>=3?5.5:0,dead:false});
+  });
+  A.state={targets,hit:0,time:45,kind:'bullseye'};
+  msg('CANYON TARGET RANGE: Shoot down all 7 bullseye targets within 45s (on-foot guns or vehicle weapons)!');
+ }else if(q.kind==='slalom'){
+  const pts=[[0,16],[-14,34],[14,52],[-14,70],[14,88],[-14,106],[0,126]];
+  const gates=pts.map(([ox,oz],i)=>{
+   const gx=wx+ox,gz=wz+oz,gy=worldGround(gx,gz,0);
+   const gg=new T.Group();gg.position.set(gx,gy,gz);
+   const m1=new T.Mesh(new T.ConeGeometry(.7,2.2,10),i===0?gdM:orM);m1.position.set(-4.5,1.1,0);
+   const m2=new T.Mesh(new T.ConeGeometry(.7,2.2,10),i===0?gdM:orM);m2.position.set(4.5,1.1,0);
+   const bar=box(9.2,.35,.35,i===0?gdM.clone():cyM.clone(),0,3.2,0);
+   gg.add(m1,m2,bar);g.add(gg);
+   return{x:gx,z:gz,gg,bar};
+  });
+  A.state={gates,idx:0,time:35};
+  msg('CUL-DE-SAC CONE SLALOM: Weave through all 7 neon gates in order within 35s!');
+ }else if(q.kind==='gauntlet'){
+  const hoops=[];
+  for(let k=0;k<3;k++){
+   const rz=wz+16+k*58,rObj={x:wx,z:rz,fx:0,fz:1,hd:0,L:14,W:10,H:5.4+k*.7,h0:0};
+   R.F.wr.push(rObj);A.wr.push(rObj);
+   g.add(rampMeshWorld(rObj,orM,dkM));
+   const bp={x:wx,z:rz-7,tx:0,tz:1,len:10,w:8};R.F.boosts.push(bp);A.boosts.push(bp);
+   const bm=new T.Mesh(new T.PlaneGeometry(8,10),new T.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.65,side:T.DoubleSide}));
+   bm.rotation.x=-Math.PI/2;bm.position.set(wx,wy+.12,rz-7);g.add(bm);
+   const hx=wx,hz=rz+23,hy=wy+6.5+k*1.1;
+   const hm=new T.Mesh(new T.TorusGeometry(6.8,.45,10,28),k===0?gdM.clone():cyM.clone());hm.position.set(hx,hy,hz);g.add(hm);
+   hoops.push({x:hx,y:hy,z:hz,m:hm});
+  }
+  // Final landing hoop
+  const fz=wz+16+3*58-8,fm=new T.Mesh(new T.TorusGeometry(7.5,.5,10,28),gnM.clone());fm.position.set(wx,wy+4.5,fz);g.add(fm);
+  hoops.push({x:wx,y:wy+4.5,z:fz,m:fm});
+  A.state={hoops,idx:0,time:45};
+  msg('SKYLINE RAMP GAUNTLET: Blast over all 3 turbo jump ramps & through every aerial hoop in 45s!');
+ }else if(q.kind==='bowling'){
+  const bPos={x:wx,z:wz+10,vx:0,vz:0,r:2.2};
+  const bMesh=new T.Mesh(new T.SphereGeometry(2.2,18,14),new T.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,emissiveIntensity:.45,metalness:.5,roughness:.2}));
+  bMesh.position.set(bPos.x,worldGround(bPos.x,bPos.z,0)+2.2,bPos.z);g.add(bMesh);
+  const pins=[];
+  for(let row=0;row<4;row++){
+   for(let col=0;col<=row;col++){
+    const px=wx+(col-row/2)*3.1,pz=wz+38+row*3.0,py=worldGround(px,pz,0);
+    const pg=new T.Group();pg.position.set(px,py,pz);
+    const body=new T.Mesh(new T.CylinderGeometry(.42,.85,3.8,10),whM);body.position.y=1.9;pg.add(body);
+    const bd=new T.Mesh(new T.CylinderGeometry(.55,.6,.4,10),rdM);bd.position.y=2.65;pg.add(bd);
+    g.add(pg);
+    pins.push({g:pg,x:px,z:pz,vx:0,vz:0,down:false,tilt:0});
+   }
+  }
+  A.state={ball:bPos,bMesh,pins,down:0,time:28};
+  msg('GIANT CAR BOWLING: Ram the giant neon ball into the pins — knock down 8+ of 10 pins in 28s!');
+ }else if(q.kind==='laser'){
+  // Square of 4 rotatable mirrors: Emitter at (0,0) fires +Z -> M0(0,18) -> M1(18,18) -> M2(18,0) -> Receiver(9,0)!
+  // Directions: 0:+X, 1:+Z, 2:-X, 3:-Z. Solved outgoing dirs: M0->0(+X), M1->3(-Z), M2->2(-X) hits Receiver at (9,0)!
+  const mirrors=[
+   {ox:0,oz:18,dir:1,need:0},
+   {ox:18,oz:18,dir:2,need:3},
+   {ox:18,oz:0,dir:0,need:2}
+  ];
+  const mObjs=mirrors.map((mc,i)=>{
+   const mx=wx+mc.ox,mz=wz+mc.oz,my=worldGround(mx,mz,0);
+   const mg=new T.Group();mg.position.set(mx,my,mz);
+   mg.add(box(1.4,2.2,1.4,dkM,0,1.1,0));
+   const piv=new T.Group();piv.position.y=2.4;
+   piv.add(box(2.0,1.5,.25,cyM,0,0,0),box(.3,.3,1.2,gdM,0,0,.6));
+   mg.add(piv);g.add(mg);
+   return{i,x:mx,y:my+2.4,z:mz,dir:mc.dir,need:mc.need,piv};
+  });
+  const rx=wx+9,rz=wz,ry=worldGround(rx,rz,0);
+  const recMesh=new T.Mesh(new T.OctahedronGeometry(1.15,0),gdM);recMesh.position.set(rx,ry+2.4,rz);g.add(recMesh);
+  const beamG=new T.Group();g.add(beamG);
+  A.state={mirrors:mObjs,rec:{x:rx,y:ry+2.4,z:rz,m:recMesh},beamG,rebuildBeam:null};
+  const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+  A.state.rebuildBeam=()=>{
+   while(beamG.children.length)beamG.remove(beamG.children[0]);
+   const addSeg=(x1,y1,z1,x2,y2,z2)=>{
+    const dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz);if(len<.1)return;
+    const bm=new T.Mesh(new T.CylinderGeometry(.16,.16,len,8),new T.MeshBasicMaterial({color:0x38e8ff}));
+    bm.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);
+    bm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx/len,dy/len,dz/len));
+    beamG.add(bm);
+   };
+   mObjs.forEach(m=>{const[dx,dz]=DIRS[m.dir];m.piv.rotation.y=Math.atan2(dx,dz)});
+   // Segment 0: Emitter -> M0
+   addSeg(wx,wy+2.4,wz,mObjs[0].x,mObjs[0].y,mObjs[0].z);
+   let cur=mObjs[0],hitRec=false;
+   for(let step=0;step<3;step++){
+    const[dx,dz]=DIRS[cur.dir];
+    // Check if aiming at next mirror or receiver
+    if(step===0&&cur.dir===0){addSeg(cur.x,cur.y,cur.z,mObjs[1].x,mObjs[1].y,mObjs[1].z);cur=mObjs[1]}
+    else if(step===1&&cur.dir===3){addSeg(cur.x,cur.y,cur.z,mObjs[2].x,mObjs[2].y,mObjs[2].z);cur=mObjs[2]}
+    else if(step===2&&cur.dir===2){addSeg(cur.x,cur.y,cur.z,rx,ry+2.4,rz);hitRec=true;break}
+    else{addSeg(cur.x,cur.y,cur.z,cur.x+dx*14,cur.y,cur.z+dz*14);break}
+   }
+   return hitRec;
+  };
+  A.state.rebuildBeam();
+  msg('FROZEN PRISM RELAYS: Press [F] at the 3 crystal mirrors to rotate the laser beam into the Golden Crystal!');
+ }else if(q.kind==='drift'){
+  const core=new T.Mesh(new T.OctahedronGeometry(1.6,0),cyM.clone());core.position.set(wx,wy+4.4,wz);g.add(core);
+  A.state={charge:0,time:35,core};
+  msg('GLACIER DRIFT CHARGE: Drift sideways inside the icy ring to charge the core to 100% in 35s!');
+ }else if(q.kind==='soccer'){
+  const ball={x:wx,z:wz+4,vx:0,vz:0,r:2.4};
+  const bMesh=new T.Mesh(new T.SphereGeometry(2.4,18,14),new T.MeshStandardMaterial({color:0xffd24a,emissive:0xf97316,emissiveIntensity:.38,roughness:.35}));
+  bMesh.position.set(ball.x,worldGround(ball.x,ball.z,0)+2.4,ball.z);g.add(bMesh);
+  const net=new T.Mesh(new T.BoxGeometry(12,4.2,.35),new T.MeshBasicMaterial({color:0x59e08a,transparent:true,opacity:.38}));
+  net.position.set(wx,worldGround(wx,wz+54,0)+2.1,wz+54);g.add(net);
+  A.state={ball,bMesh,goalX:wx,goalZ:wz+54,time:45};
+  msg('TROPIC MEGA-BALL GOAL: Dribble & ram the giant glowing beach ball into the green goal net in 45s!');
+ }
+ R.sideQuests.active=A;
+ robTone(540,.14,'triangle',.18);
+}
+
+function hitSideQuestBullet(b){
+ if(!R||!R.sideQuests||!R.sideQuests.active)return false;
+ const A=R.sideQuests.active;
+ if(A.q.kind!=='drones'&&A.q.kind!=='sniper')return false;
+ const rad=A.q.kind==='drones'?2.4:2.2;
+ for(const t of A.state.targets){
+  if(t.dead)continue;
+  if(Math.hypot(b.x-t.x,b.y-t.y,b.z-t.z)<rad){
+   t.dead=true;A.g.remove(t.g);A.state.hit++;
+   robTone(680+A.state.hit*70,.12,'triangle',.22);
+   if(A.state.hit>=A.state.targets.length)completeSideQuest(A.q.id);
+   else msg('Target hit! '+A.state.hit+'/'+A.state.targets.length);
+   return true;
+  }
+ }
+ return false;
+}
+function hitSideQuestBoom(x,y,z,RAD){
+ if(!R||!R.sideQuests||!R.sideQuests.active)return;
+ const A=R.sideQuests.active;
+ if(A.q.kind!=='drones'&&A.q.kind!=='sniper')return;
+ for(const t of A.state.targets){
+  if(t.dead)continue;
+  if(Math.hypot(x-t.x,y-t.y,z-t.z)<RAD+2.5){
+   t.dead=true;A.g.remove(t.g);A.state.hit++;
+   if(A.state.hit>=A.state.targets.length){completeSideQuest(A.q.id);return}
+  }
+ }
+}
+function hitSideQuestRocket(g){
+ if(!R||!R.sideQuests||!R.sideQuests.active)return false;
+ const A=R.sideQuests.active;
+ if(A.q.kind!=='drones'&&A.q.kind!=='sniper')return false;
+ for(const t of A.state.targets)if(!t.dead&&Math.hypot(g.x-t.x,g.y-t.y,g.z-t.z)<3.5)return true;
+ return false;
+}
+
+function updateSideQuests(dt){
+ if(!R||!R.sideQuests)return;
+ const SQ=R.sideQuests,h0=R.player,f=h0.foot,p=f||h0;
+ let sqPrompt=null;
+
+ // 1. Detect nearby unmarked landmark when no modal is open
+ if(!R.mini&&!R.sideModal&&!R.room){
+  for(const sp of SQ.spots){
+   if(SQ.active&&SQ.active.sp===sp)continue;
+   const d=Math.hypot(p.x-sp.x,p.z-sp.z);
+   if(d<10.5){
+    const tag=hasSideQuest(sp.q.id)?'Replay ':'Start ';
+    sqPrompt={label:tag+sp.q.n+' ('+sp.q.kindLabel+')',start:()=>startSideQuest(sp.q.id)};
+    break;
+   }
+  }
+ }
+
+ // 2. Update active 3D side quest
+ const A=SQ.active;
+ if(A){
+  A.t+=dt;
+  const q=A.q,st=A.state,sp=A.sp;
+  let hudT=q.n,hudS='',targetPt=null;
+  // Auto-abort if player wanders far away (>340m for flying/gauntlet/slalom, >140m otherwise)
+  const maxR=(q.kind==='hoops'||q.kind==='gauntlet'||q.kind==='slalom')?340:140;
+  if(Math.hypot(p.x-sp.x,p.z-sp.z)>maxR){
+   cleanupSideQuest();msg(q.n+' cancelled (left area)');
+  }else if(q.kind==='parkour'){
+   st.bell.rotation.y+=dt*2.4;
+   if(f){
+    for(const jp of A.jpads){
+     if(Math.hypot(f.x-jp.x,f.z-jp.z)<jp.r&&Math.abs(f.y-jp.y)<.75&&f.vy<=.5){
+      f.vy=11.8;robTone(540,.1,'sine',.18);break;
+     }
+    }
+   }
+   if(p.y>sp.y+2.5)st.climbed=true;
+   const d=Math.hypot(p.x-st.goal[0],p.y-st.goal[1],p.z-st.goal[2]);
+   hudS=f?'Climb the 6 neon platforms to the Golden Bell! ('+fmt(d)+' m)':'Press E to get out on foot and climb!';
+   targetPt=[st.goal[0],st.goal[2]];
+   if(d<3.2)completeSideQuest(q.id,'SUMMIT REACHED!');
+  }else if(q.kind==='lights'){
+   let onCnt=0;for(let r=0;r<3;r++)for(let c=0;c<3;c++)onCnt+=st.grid[r][c];
+   hudS='Light ALL 9 floor tiles green ('+onCnt+'/9 lit) · Step on tiles to toggle!';
+   let hitKey=null;
+   for(const tl of st.tiles){
+    if(Math.abs(p.x-tl.x)<1.35&&Math.abs(p.z-tl.z)<1.35&&p.y<sp.y+2.5){
+     hitKey=tl.r+','+tl.c;
+     if(st.lastKey!==hitKey){
+      st.lastKey=hitKey;st.flip(tl.r,tl.c);robTone(520+tl.r*80+tl.c*60,.08,'sine',.18);
+      let cnt=0;
+      for(const t2 of st.tiles){
+       const on=st.grid[t2.r][t2.c];cnt+=on;
+       t2.mat.color.setHex(on?0x22c55e:0x1e293b);t2.mat.emissive.setHex(on?0x16a34a:0x0f172a);t2.mat.emissiveIntensity=on?.7:.15;
+      }
+      if(cnt===9){completeSideQuest(q.id,'GRID SOLVED!');break}
+     }
+     break;
+    }
+   }
+   if(!hitKey)st.lastKey=null;
+   if(SQ.active&&Math.hypot(p.x-sp.x,p.z-(sp.z-6.8))<4.5){
+    sqPrompt={label:'Reset Neon Signal Grid',start:()=>startSideQuest(q.id)};
+   }
+  }else if(q.kind==='drones'){
+   st.time-=dt;
+   for(const d of st.targets){
+    if(d.dead)continue;
+    d.ph+=dt*d.spd;d.x=sp.x+Math.cos(d.ph)*d.rad;d.z=sp.z+Math.sin(d.ph*2)*d.rad*.65;d.y=d.alt+Math.sin(d.ph*2.2)*2.2;
+    d.g.position.set(d.x,d.y,d.z);d.g.rotation.y+=dt*4;
+   }
+   hudS='Drones down: '+st.hit+'/'+st.targets.length+' · '+Math.ceil(st.time)+'s left';
+   const nt=st.targets.find(x=>!x.dead);if(nt)targetPt=[nt.x,nt.z];
+   if(st.time<=0){cleanupSideQuest();msg('Time up! Drones escaped — try again anytime')}
+  }else if(q.kind==='hoops'){
+   st.time-=dt;
+   const cur=st.hoops[st.idx];
+   if(cur){
+    cur.m.rotation.z+=dt*1.2;
+    const d=Math.hypot(p.x-cur.x,p.y-cur.y,p.z-cur.z);
+    hudS='Sky Ring '+(st.idx+1)+'/'+st.hoops.length+' · '+fmt(d)+' m · '+Math.ceil(st.time)+'s left';
+    targetPt=[cur.x,cur.z];
+    if(d<12.5){
+     A.g.remove(cur.m);st.idx++;robTone(600+st.idx*90,.14,'triangle',.22);
+     if(st.idx>=st.hoops.length)completeSideQuest(q.id,'SKY RING RUN CLEARED!');
+     else{st.hoops[st.idx].m.material.color.setHex(0xffd24a);st.hoops[st.idx].m.material.emissive.setHex(0xb45309)}
+    }
+   }
+   if(SQ.active&&st.time<=0){cleanupSideQuest();msg('Sky Ring timer expired!')}
+  }else if(q.kind==='simon'){
+   if(st.phase==='show'){
+    st.showT-=dt;
+    st.stones.forEach(s=>{s.mat.emissiveIntensity=.16;s.orb.scale.setScalar(1)});
+    if(st.showT<=0){
+     if(st.showIdx<st.seq.length){
+      const sk=st.stones[st.seq[st.showIdx]];
+      sk.mat.emissiveIntensity=1.6;sk.orb.scale.setScalar(1.45);
+      robTone(sk.freq,.28,'triangle',.22);
+      st.showIdx++;st.showT=.72;
+     }else{
+      st.phase='input';st.inIdx=0;st.lastNear=-1;msg('Round '+st.round+'/2: Step up to the glowing rune stones in order!');
+     }
+    }else if(st.showIdx>0&&st.showT>.24){
+     const sk=st.stones[st.seq[st.showIdx-1]];sk.mat.emissiveIntensity=1.5;sk.orb.scale.setScalar(1.38);
+    }
+    hudS='Round '+st.round+'/2 · Watch the stone melody...';
+   }else{
+    hudS='Round '+st.round+'/2 · Step to stone '+(st.inIdx+1)+'/'+st.seq.length;
+    let curN=-1;
+    for(const sk of st.stones){
+     if(Math.hypot(p.x-sk.x,p.z-sk.z)<3.6){curN=sk.k;break}
+    }
+    if(curN>=0&&curN!==st.lastNear){
+     st.lastNear=curN;
+     const sk=st.stones[curN];
+     if(curN===st.seq[st.inIdx]){
+      sk.mat.emissiveIntensity=1.5;robTone(sk.freq,.16,'triangle',.22);st.inIdx++;
+      if(st.inIdx>=st.seq.length){
+       if(st.round>=2){completeSideQuest(q.id,'RUNE MELODY AWAKENED!')}
+       else{st.round=2;st.seq=st.mkSeq(4);st.phase='show';st.showIdx=0;st.showT=.85;msg('Round 1 cleared! Watch Round 2 (4 notes)...')}
+      }
+     }else{
+      robTone(180,.28,'sawtooth',.2);msg('Wrong stone! Replaying melody...');
+      st.phase='show';st.showIdx=0;st.showT=.9;
+     }
+    }else if(curN<0){st.lastNear=-1;st.stones.forEach(s=>{s.mat.emissiveIntensity=.2;s.orb.scale.setScalar(1)})}
+   }
+  }else if(q.kind==='lava'){
+   st.chest.rotation.y+=dt*2;
+   const dGoal=Math.hypot(p.x-st.goal[0],p.z-st.goal[2]);
+   hudS=f?'Hop across the stumps to the Golden Chest — don\'t touch the emerald bog!':'Press E to get out on foot for Bog Hopper!';
+   targetPt=[st.goal[0],st.goal[2]];
+   if(f){
+    const gy=worldGround(f.x,f.z,0);
+    if(f.y>gy+1.1&&f.z>sp.z+2)st.started=true;
+    if(st.started&&f.z>sp.z+2&&f.z<sp.z+27&&f.y<gy+.6){
+     f.x=st.start[0];f.y=st.start[1];f.z=st.start[2];f.vx=f.vz=f.vy=0;
+     robTone(210,.18,'sawtooth',.16);msg('Splash! You touched the emerald bog — back to stump 1!');
+    }
+    if(dGoal<2.6&&f.y>gy+1.2)completeSideQuest(q.id,'BOG CROSSED!');
+   }
+  }else if(q.kind==='sniper'){
+   st.time-=dt;
+   for(const t of st.targets){
+    if(t.dead)continue;
+    if(t.mv){t.ph+=dt*1.8;t.x=t.bx+Math.sin(t.ph)*t.mv;t.g.position.x=t.x}
+   }
+   hudS='Targets down: '+st.hit+'/'+st.targets.length+' · '+Math.ceil(st.time)+'s left';
+   const nt=st.targets.find(x=>!x.dead);if(nt)targetPt=[nt.x,nt.z];
+   if(st.time<=0){cleanupSideQuest();msg('Range time expired — try again anytime!')}
+  }else if(q.kind==='slalom'){
+   st.time-=dt;
+   const cur=st.gates[st.idx];
+   if(cur){
+    const d=Math.hypot(p.x-cur.x,p.z-cur.z);
+    hudS='Gate '+(st.idx+1)+'/'+st.gates.length+' · '+fmt(d)+' m · '+Math.ceil(st.time)+'s left';
+    targetPt=[cur.x,cur.z];
+    if(d<5.2){
+     A.g.remove(cur.gg);st.idx++;robTone(560+st.idx*70,.12,'triangle',.2);
+     if(st.idx>=st.gates.length)completeSideQuest(q.id,'SLALOM CLEARED!');
+     else{st.gates[st.idx].bar.material.color.setHex(0xffd24a);st.gates[st.idx].bar.material.emissive.setHex(0xb45309)}
+    }
+   }
+   if(SQ.active&&st.time<=0){cleanupSideQuest();msg('Slalom time up!')}
+  }else if(q.kind==='gauntlet'){
+   st.time-=dt;
+   const cur=st.hoops[st.idx];
+   if(cur){
+    cur.m.rotation.z+=dt*1.6;
+    const d=Math.hypot(p.x-cur.x,p.y-cur.y,p.z-cur.z);
+    hudS='Stunt Hoop '+(st.idx+1)+'/'+st.hoops.length+' · '+fmt(d)+' m · '+Math.ceil(st.time)+'s left';
+    targetPt=[cur.x,cur.z];
+    if(d<8.8){
+     A.g.remove(cur.m);st.idx++;robTone(620+st.idx*90,.15,'triangle',.22);
+     if(st.idx>=st.hoops.length)completeSideQuest(q.id,'GAUNTLET CONQUERED!');
+     else{st.hoops[st.idx].m.material.color.setHex(0xffd24a);st.hoops[st.idx].m.material.emissive.setHex(0xb45309)}
+    }
+   }
+   if(SQ.active&&st.time<=0){cleanupSideQuest();msg('Gauntlet timer expired!')}
+  }else if(q.kind==='bowling'){
+   st.time-=dt;
+   const bl=st.ball;
+   // Car/player pushes the giant bowling ball
+   const db=Math.hypot(p.x-bl.x,p.z-bl.z);
+   if(db<bl.r+2.4){
+    const nx=(bl.x-p.x)/(db||1),nz=(bl.z-p.z)/(db||1);
+    const spd=Math.max(18,Math.hypot(p.vx||0,p.vz||0)*1.45);
+    bl.vx=nx*spd;bl.vz=nz*spd;robTone(220,.1,'sine',.2);
+   }
+   bl.x+=bl.vx*dt;bl.z+=bl.vz*dt;bl.vx*=Math.pow(.45,dt);bl.vz*=Math.pow(.45,dt);
+   st.bMesh.position.set(bl.x,worldGround(bl.x,bl.z,0)+bl.r,bl.z);
+   st.bMesh.rotation.x+=bl.vz*dt*.4;st.bMesh.rotation.z-=bl.vx*dt*.4;
+   for(const pn of st.pins){
+    if(!pn.down){
+     const dpB=Math.hypot(pn.x-bl.x,pn.z-bl.z),dpP=Math.hypot(pn.x-p.x,pn.z-p.z);
+     if(dpB<bl.r+1.15||dpP<2.8){
+      pn.down=true;st.down++;robTone(480+st.down*45,.09,'triangle',.2);
+      const sx=dpB<bl.r+1.15?bl.x:p.x,sz=dpB<bl.r+1.15?bl.z:p.z;
+      const d0=Math.hypot(pn.x-sx,pn.z-sz)||1;pn.vx=(pn.x-sx)/d0*16;pn.vz=(pn.z-sz)/d0*16;
+     }
+    }else{
+     pn.x+=pn.vx*dt;pn.z+=pn.vz*dt;pn.vx*=Math.pow(.2,dt);pn.vz*=Math.pow(.2,dt);
+     pn.tilt=Math.min(Math.PI/2,pn.tilt+dt*6);
+     pn.g.position.set(pn.x,worldGround(pn.x,pn.z,0)+.4,pn.z);pn.g.rotation.x=pn.tilt;
+     // Pin-to-pin chain reaction!
+     for(const o of st.pins){if(!o.down&&Math.hypot(o.x-pn.x,o.z-pn.z)<2.3){o.down=true;st.down++;o.vx=pn.vx*.7+(Math.random()-.5)*4;o.vz=pn.vz*.7+(Math.random()-.5)*4}}
+    }
+   }
+   hudS='Pins knocked down: '+st.down+'/10 (need 8) · '+Math.ceil(st.time)+'s left';
+   targetPt=[bl.x,bl.z];
+   if(st.down>=8)completeSideQuest(q.id,st.down===10?'STRIKE!! 10/10 PINS!':'GREAT FRAME! '+st.down+'/10 PINS!');
+   else if(st.time<=0){cleanupSideQuest();msg('Frame ended ('+st.down+'/10 pins — need 8)')}
+  }else if(q.kind==='laser'){
+   st.rec.m.rotation.y+=dt*2;
+   hudS='Rotate the 3 crystal mirrors [F] to reflect the cyan laser into the Golden Crystal!';
+   for(const mr of st.mirrors){
+    if(Math.hypot(p.x-mr.x,p.z-mr.z)<5.0){
+     sqPrompt={label:'Rotate Mirror #'+(mr.i+1)+' (90°)',start:()=>{
+      mr.dir=(mr.dir+1)%4;robTone(640+mr.dir*70,.1,'sine',.2);
+      if(st.rebuildBeam())completeSideQuest(q.id,'LASER RELAY LOCKED!');
+     }};
+     break;
+    }
+   }
+  }else if(q.kind==='drift'){
+   st.time-=dt;st.core.rotation.y+=dt*(1.5+st.charge*.06);
+   const d=Math.hypot(p.x-sp.x,p.z-sp.z);
+   const spd=Math.hypot(h0.vx||0,h0.vz||0),lat=Math.abs(h0.vl||0);
+   if(!f&&d<42&&spd>7&&(lat>2.5||keys.h)){
+    st.charge=Math.min(100,st.charge+dt*20);
+    st.core.scale.setScalar(1+st.charge*.006);
+   }else{
+    st.charge=Math.max(0,st.charge-dt*3.5);
+   }
+   hudS='Core Charge: '+Math.round(st.charge)+'% · Drift sideways inside the icy ring! ('+Math.ceil(st.time)+'s)';
+   targetPt=[sp.x,sp.z];
+   if(st.charge>=100)completeSideQuest(q.id,'GLACIER CORE CHARGED!');
+   else if(st.time<=0){cleanupSideQuest();msg('Core froze over — try again!')}
+  }else if(q.kind==='soccer'){
+   st.time-=dt;
+   const bl=st.ball;
+   const db=Math.hypot(p.x-bl.x,p.z-bl.z);
+   if(db<bl.r+2.4){
+    const nx=(bl.x-p.x)/(db||1),nz=(bl.z-p.z)/(db||1);
+    const spd=Math.max(14,Math.hypot(p.vx||0,p.vz||0)*1.35);
+    bl.vx=nx*spd;bl.vz=nz*spd;robTone(260,.09,'sine',.18);
+   }
+   bl.x+=bl.vx*dt;bl.z+=bl.vz*dt;bl.vx*=Math.pow(.42,dt);bl.vz*=Math.pow(.42,dt);
+   st.bMesh.position.set(bl.x,worldGround(bl.x,bl.z,0)+bl.r,bl.z);
+   st.bMesh.rotation.x+=bl.vz*dt*.45;st.bMesh.rotation.z-=bl.vx*dt*.45;
+   const dGoal=Math.hypot(bl.x-st.goalX,bl.z-st.goalZ);
+   hudS='Ball '+fmt(dGoal)+' m from goal net · '+Math.ceil(st.time)+'s left';
+   targetPt=[bl.x,bl.z];
+   if(Math.abs(bl.x-st.goalX)<6.2&&Math.abs(bl.z-st.goalZ)<3.6)completeSideQuest(q.id,'GOOOAAAL!!');
+   else if(st.time<=0){cleanupSideQuest();msg('Match time expired — try again!')}
+  }
+
+  // Show live objective banner while playing the discovered mini-quest
+  if(SQ.active&&!(R.exp&&R.exp.job)&&!R.taxi&&!R.job&&!(R.secrets&&R.secrets.active)){
+   $('#hTaxiTitle').textContent='CHALLENGE: '+hudT;
+   $('#hTaxiSub').textContent=hudS;
+   if(targetPt){
+    const rel=angDiff(camAng,Math.atan2(targetPt[0]-p.x,targetPt[1]-p.z));
+    $('#hArrow').style.transform='rotate('+(-rel*180/Math.PI).toFixed(1)+'deg)';
+   }
+  }
+ }
+
+ if(sqPrompt){setRobPrompt(sqPrompt);SQ.hadPrompt=true}
+ else if(SQ.hadPrompt){setRobPrompt(null);SQ.hadPrompt=false}
+}
+
+/* --- Interactive UI Puzzle Modals (Radar Wave Tuner, Retro Arcade, Tiki Cipher) --- */
+let sqRaf=0;
+function closeSidePuzzle(){
+ if(sqRaf){cancelAnimationFrame(sqRaf);sqRaf=0}
+ if(R)R.sideModal=null;
+ const m=$('#sqModal');if(m)m.hidden=true;
+}
+function sidePuzzleKey(e){
+ if(!R||!R.sideModal)return;
+ if(e.key==='Escape'){closeSidePuzzle();return}
+ if((e.key===' '||e.key==='Enter')&&R.sideModal.onKey)R.sideModal.onKey();
+}
+$('#sqClose').addEventListener('click',()=>closeSidePuzzle());
+
+function openSidePuzzle(q){
+ closeSidePuzzle();
+ if(!R)return;
+ held.clear();syncKeys();
+ const modal=$('#sqModal'),title=$('#sqTitle'),meta=$('#sqMeta'),sub=$('#sqSub'),body=$('#sqBody');
+ modal.hidden=false;title.textContent=q.n;
+ const M={q,onKey:null};R.sideModal=M;
+
+ if(q.kind==='radar'){
+  // Live Oscilloscope Sine-Wave Matching Puzzle!
+  const tAmp=24+Math.floor(Math.random()*24),tFreq=2+Math.floor(Math.random()*4),tPh=Math.floor(Math.random()*6)*30;
+  meta.textContent='Signal Match';
+  sub.textContent='Tune Amplitude, Frequency & Phase until your cyan signal locks onto the green radar waveform (>= 94% match).';
+  body.innerHTML=`<canvas id="sqCvs" width="400" height="140" style="width:100%;height:auto;border-radius:8px;background:#070b10;display:block;margin-bottom:10px"></canvas>
+   <div class="sq-row"><label>Amplitude</label><input id="sqA" type="range" min="10" max="55" value="15"><b id="sqAv" style="width:36px;text-align:right">15</b></div>
+   <div class="sq-row"><label>Frequency</label><input id="sqF" type="range" min="1" max="6" step="0.5" value="1"><b id="sqFv" style="width:36px;text-align:right">1</b></div>
+   <div class="sq-row"><label>Phase</label><input id="sqP" type="range" min="0" max="180" step="15" value="0"><b id="sqPv" style="width:36px;text-align:right">0°</b></div>
+   <div style="text-align:center;font-family:var(--display);font-size:20px;font-weight:700;margin-top:6px" id="sqLock">Match: 0%</div>`;
+  const cvs=$('#sqCvs'),ctx=cvs.getContext('2d');
+  const draw=()=>{
+   const a=+$('#sqA').value,f=+$('#sqF').value,ph=+$('#sqP').value;
+   $('#sqAv').textContent=a;$('#sqFv').textContent=f;$('#sqPv').textContent=ph+'°';
+   ctx.clearRect(0,0,400,140);
+   ctx.strokeStyle='#1e293b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,70);ctx.lineTo(400,70);ctx.stroke();
+   let err=0;
+   const plot=(amp,fr,deg,col,lw)=>{
+    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();
+    for(let x=0;x<=400;x+=4){const rad=x/400*Math.PI*2*fr+deg*Math.PI/180,y=70-Math.sin(rad)*amp;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+    ctx.stroke();
+   };
+   plot(tAmp,tFreq,tPh,'#22c55e',3);
+   plot(a,f,ph,'#38bdf8',2.5);
+   for(let x=0;x<=400;x+=8){
+    const y1=Math.sin(x/400*Math.PI*2*tFreq+tPh*Math.PI/180)*tAmp;
+    const y2=Math.sin(x/400*Math.PI*2*f+ph*Math.PI/180)*a;
+    err+=Math.abs(y1-y2);
+   }
+   const pct=Math.max(0,Math.min(100,Math.round(100-err/16)));
+   const el=$('#sqLock');el.textContent='Signal Match: '+pct+'%';el.style.color=pct>=94?'var(--good)':'var(--amber)';
+   if(pct>=94)completeSideQuest(q.id,'RADAR SIGNAL LOCKED!');
+  };
+  ['sqA','sqF','sqP'].forEach(id=>$('#'+id).addEventListener('input',draw));
+  M.solveTest=()=>completeSideQuest(q.id,'RADAR SIGNAL LOCKED!');
+  draw();
+ }else if(q.kind==='arcade'){
+  // Reflex Rhythm Timing Mini-Game!
+  let score=0,lives=3,pos=0,dir=1,zoneX=.38,zoneW=.22,spd=1.15;
+  meta.textContent='0 / 5 · 3 Lives';
+  sub.textContent='Hit SPACE or tap LOCK when the glowing bar enters the golden target zone! Clear 5 stages to beat the high score.';
+  body.innerHTML=`<canvas id="sqCvs" width="400" height="90" style="width:100%;height:auto;border-radius:8px;background:#070b10;display:block;margin-bottom:10px"></canvas>
+   <button type="button" class="btn big" id="sqHit" style="width:100%">LOCK TARGET [SPACE]</button>`;
+  const cvs=$('#sqCvs'),ctx=cvs.getContext('2d');
+  const hit=()=>{
+   if(pos>=zoneX&&pos<=zoneX+zoneW){
+    score++;robTone(560+score*95,.12,'triangle',.22);
+    if(score>=5){completeSideQuest(q.id,'NEW ARCADE HIGH SCORE!');return}
+    zoneW=Math.max(.13,.22-score*.018);zoneX=.12+Math.random()*(.76-zoneW);spd=1.15+score*.28;
+   }else{
+    lives--;robTone(180,.22,'sawtooth',.2);
+    if(lives<=0){closeSidePuzzle();msg('Game Over! Insert coin & try again anytime');return}
+   }
+   meta.textContent=score+' / 5 · '+lives+' Lives';
+  };
+  $('#sqHit').addEventListener('click',hit);M.onKey=hit;
+  let lastT=performance.now();
+  const tick=now=>{
+   if(!R||R.sideModal!==M)return;
+   const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+   pos+=dir*spd*dt;if(pos>=1){pos=1;dir=-1}else if(pos<=0){pos=0;dir=1}
+   ctx.clearRect(0,0,400,90);
+   ctx.fillStyle='#131c28';ctx.fillRect(16,28,368,34);
+   ctx.fillStyle='rgba(255,178,36,.35)';ctx.fillRect(16+zoneX*368,26,zoneW*368,38);
+   ctx.strokeStyle='#ffb224';ctx.lineWidth=2;ctx.strokeRect(16+zoneX*368,26,zoneW*368,38);
+   const cx=16+pos*368;
+   ctx.fillStyle='#38bdf8';ctx.fillRect(cx-5,18,10,54);
+   sqRaf=requestAnimationFrame(tick);
+  };
+  sqRaf=requestAnimationFrame(tick);
+ }else if(q.kind==='riddle'){
+  // 3 Ancient Tiki Symbol Sequence Riddles!
+  const SYMS=[{id:'sun',ic:'☀',n:'Sun'},{id:'wave',ic:'🌊',n:'Wave'},{id:'palm',ic:'🌴',n:'Palm'},{id:'fire',ic:'🌋',n:'Fire'},{id:'moon',ic:'🌙',n:'Moon'}];
+  const RIDDLES=[
+   {txt:'"First rises the golden day, then tides wash the shore, and night crowns the sky."',ans:['sun','wave','moon']},
+   {txt:'"From molten earth grew the green frond, cooled beneath the ocean spray."',ans:['fire','palm','wave']},
+   {txt:'"Shadow follows flame, until dawn breaks above the island."',ans:['fire','moon','sun']}
+  ];
+  let idx=0,picks=[];
+  const renderR=()=>{
+   const rd=RIDDLES[idx];
+   meta.textContent='Tablet '+(idx+1)+' / 3';
+   sub.textContent='Decode the island inscription by tapping the 3 matching carved symbols in order.';
+   body.innerHTML=`<p style="margin:0 0 10px;font-size:15px;color:var(--amber);font-style:italic;text-align:center">${rd.txt}</p>
+    <div style="text-align:center;font-family:var(--display);font-size:22px;letter-spacing:.12em;margin-bottom:8px;color:var(--cyan)">${[0,1,2].map(i=>picks[i]?SYMS.find(s=>s.id===picks[i]).ic:'?').join('  →  ')}</div>
+    <div class="sq-syms">${SYMS.map(s=>`<button type="button" class="sq-sym" data-sqsym="${s.id}"><span style="font-size:24px">${s.ic}</span><span>${s.n}</span></button>`).join('')}</div>`;
+   body.querySelectorAll('[data-sqsym]').forEach(btn=>btn.addEventListener('click',()=>{
+    const sym=btn.dataset.sqsym;
+    if(sym===rd.ans[picks.length]){
+     picks.push(sym);robTone(560+picks.length*110,.12,'triangle',.2);
+     if(picks.length>=3){
+      idx++;picks=[];
+      if(idx>=RIDDLES.length){completeSideQuest(q.id,'TIKI CIPHER DECODED!');return}
+     }
+     renderR();
+    }else{
+     picks=[];robTone(180,.2,'sawtooth',.18);btn.classList.add('bad');setTimeout(renderR,220);
+    }
+   }));
+  };
+  renderR();
+ }
+}
+
 /* ================= WORLD EXPANSION: GADGETS, ACTIVITIES, CONTRACTS & MAP JOBS ================= */
 const BLACK_MARKET=[
  {id:'armour',n:'Body Armour',price:1200,key:'N',desc:'Equips +100 tactical shield that absorbs bullets, melee & chopper fire before health.'},
@@ -7828,7 +8637,7 @@ $('#jhBody').addEventListener('click',e=>{
 
 /* ================= RACE LOGIC ================= */
 let mode='garage',R=null,camMode=0,paused=false,camAng=0,camInit=false;
-window.__apex={startWanted,addHeat,clearWanted,toggleCar,weaponKey,stepFoot,stepBullets,updatePeds,setMode(m){mode=m;paused=false},get R(){return R},get G(){return G},stepSplit,startWorld,PLACES,CONNECTED_ZONES,HWY_Z,worldGround,updateWorld,updateRace,keys,startRobPrompt,openRobMini,robMiniAct,robMiniDigit,roomToLocal,roomToWorld,milDef,planeDef,swapPlayerCar,defCfg,VGUN,updateVehicleGuns,fireVehicleGun,openJobHub,closeJobHub,startMapJob,useArmour,useEMP,useC4,useSafehouseStash,damagePoliceHeli,claimTurf,onContractEvent,ensureContracts,PROPERTIES,FLEET_ITEMS,PERKS,EXOTIC_UPG,EXOTIC_FINISHES,SECRET_FINISHES,HOUSES,LAND_PLOTS,PLOT_BUILDINGS,SECRET_QUESTS,secretPowers,hasSecret,startSecretQuest,grantSecretUnlock,summonUFO,hasHouse,hasLand,landSlots,buyHouse,buyLand,buildOnPlot,demolishOnPlot,teleportToEstate,estateIncomeTotal,spinLuckyWheel,bribePolice,emergencyRepair,deliverFleetVehicle,hireBodyguard,callAirstrike,updatePropertyIncome,propIncomeTotal,setTab,renderPanel,get save(){return save}};
+window.__apex={startWanted,addHeat,clearWanted,toggleCar,weaponKey,stepFoot,stepBullets,updatePeds,setMode(m){mode=m;paused=false},get R(){return R},get G(){return G},stepSplit,startWorld,PLACES,CONNECTED_ZONES,HWY_Z,worldGround,updateWorld,updateRace,keys,startRobPrompt,openRobMini,robMiniAct,robMiniDigit,roomToLocal,roomToWorld,milDef,planeDef,swapPlayerCar,defCfg,VGUN,updateVehicleGuns,fireVehicleGun,openJobHub,closeJobHub,startMapJob,useArmour,useEMP,useC4,useSafehouseStash,damagePoliceHeli,claimTurf,onContractEvent,ensureContracts,PROPERTIES,FLEET_ITEMS,PERKS,EXOTIC_UPG,EXOTIC_FINISHES,SECRET_FINISHES,HOUSES,LAND_PLOTS,PLOT_BUILDINGS,SECRET_QUESTS,secretPowers,hasSecret,startSecretQuest,grantSecretUnlock,summonUFO,SIDE_QUESTS,hasSideQuest,startSideQuest,completeSideQuest,openSidePuzzle,closeSidePuzzle,cleanupSideQuest,hasHouse,hasLand,landSlots,buyHouse,buyLand,buildOnPlot,demolishOnPlot,teleportToEstate,estateIncomeTotal,spinLuckyWheel,bribePolice,emergencyRepair,deliverFleetVehicle,hireBodyguard,callAirstrike,updatePropertyIncome,propIncomeTotal,setTab,renderPanel,get save(){return save}};
 const fmtT=t=>{if(t==null)return'none';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function nearest(tr,x,z,hint,full){
  let best=1e18,bi=hint;const lo=full?0:-30,hi=full?tr.S-1:30;
@@ -7866,7 +8675,7 @@ function startRace(opts){
 }
 function disposeScene(s){s.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
 function leaveRace(){
- closeJobHub();closeRobMini();setRobPrompt(null);vf1=vf2=vAimUp=vAimDn=false;$('#vAim').hidden=true;$('#hJobsBtn').hidden=true;$('#hGadgets').hidden=true;
+ closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();setRobPrompt(null);vf1=vf2=vAimUp=vAimDn=false;$('#vAim').hidden=true;$('#hJobsBtn').hidden=true;$('#hGadgets').hidden=true;
  PORT=null;mode='garage';audioOff();updateScope(null);if(G)endSplit();else R&&disposeScene(R.scene);R=null;jumpReq=false;flyReq=false;document.querySelector('.hud-tl').style.display='';document.querySelector('.hud-tc').style.display='';$('#hWanted').hidden=true;$('#hTaxi').hidden=true;$('#hud').classList.remove('split');['splitDiv','spl1','spl2','mini1'].forEach(i=>{$('#'+i).hidden=true});
  $('#app').classList.remove('racing');$('#hud').hidden=true;$('#overlay').hidden=true;onResize();render();
 }
@@ -8480,13 +9289,16 @@ function collectionPanel(){
  const visCars=CARS.filter(c=>!c.secret||save.owned[c.id]);
  const n=Object.keys(save.owned).length,tot=visCars.length;
  const val=Object.keys(save.owned).reduce((a,id)=>a+(CAR(id)?CAR(id).price:0),0);
- const sCnt=(save.secrets||[]).length;
+ const sCnt=(save.secrets||[]).length,mqCnt=(save.miniQuests||[]).length;
  return`<h2>Collection</h2><p style="margin:0">${n} of ${tot} cars owned. Garage value ${fmt(val)} credits. ${save.wins} wins from ${save.races} races.</p>
  <div class="prog"><i style="width:${Math.min(100,n/tot*100)}%"></i></div>
  ${['super','sport','everyday','offroad','truck'].map(k=>{const cs=visCars.filter(c=>c.cls===k),o=cs.filter(c=>save.owned[c.id]).length;
   return`<h3 style="margin-top:14px">${CLS_LABEL[k]} &middot; ${o}/${cs.length}</h3><div class="cgrid">${cs.map(c=>`<button type="button" class="cc${save.owned[c.id]?'':' lock'}" data-a="show" data-v="${c.id}" data-go="1" style="--c:${(cfgOf(c.id)||c).paint||c.color}"><span class="dot"></span><span>${c.name}</span></button>`).join('')}</div>`}).join('')}
  <div class="hr"></div><h3>Secret Discoveries (${sCnt} / ${SECRET_QUESTS.length})</h3><p style="margin-bottom:8px">Hidden quests on the quieter rural maps (Forest, Desert, Snowfields, Island). No cash — exclusive secret unlocks!</p>
  ${SECRET_QUESTS.map(q=>{const ok=hasSecret(q.id);return`<div class="row"><div class="t"><b>${ok?q.n:'??? ('+q.zone+')'}</b><span>${ok?q.rewardName:q.clue}</span></div><span style="color:${ok?'var(--good)':'var(--mute)'};font-weight:600">${ok?'Unlocked':'Hidden'}</span></div>`}).join('<div class="hr" style="margin:8px 0"></div>')}
+ <div class="hr"></div><h3>Unmarked World Challenges (${mqCnt} / ${SIDE_QUESTS.length})</h3><p style="margin-bottom:8px">Obstacle courses, puzzles, target ranges, physics games &amp; skill trials hidden across the world. No map markers and never on the Job Board — explore to discover them!</p>
+ <div class="prog"><i style="width:${Math.min(100,mqCnt/SIDE_QUESTS.length*100)}%"></i></div>
+ ${mqCnt?SIDE_QUESTS.filter(q=>hasSideQuest(q.id)).map(q=>`<div class="row"><div class="t"><b>${q.n}</b><span>${q.kindLabel}</span></div><span style="color:var(--good);font-weight:600">Completed</span></div>`).join('<div class="hr" style="margin:6px 0"></div>'):`<p style="color:var(--mute);font-size:13px">None discovered yet — roam off the beaten path and inspect unusual landmarks!</p>`}
  <div class="hr"></div><h3>Hidden presents</h3><p style="margin-bottom:8px">Presents are hidden around the free run maps. Each is worth 500 credits, and finding every one on a map pays 3,000 more.</p>
  ${(()=>{const sv=save.presents||{},rows=MAPS.map(m=>[m.id,m.name]).concat(PLACES.map(m=>[m.id,m.name]));let f=0,t=0;const h=rows.map(([id,nm])=>{const a=(sv[id]||[]).length,b=PRESENT_TOTALS[id]||0;f+=a;t+=b;return`<div class="row"><div class="t"><b>${nm}</b></div><span style="color:${a>=b?'var(--good)':'var(--mute)'};font-weight:600;font-variant-numeric:tabular-nums">${a} / ${b}</span></div>`}).join('');return`<p style="color:var(--text)">${f} of ${t} found</p>`+h})()}
  <div class="hr"></div><h3>Milestones</h3>
