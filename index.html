@@ -278,6 +278,26 @@ p{margin:0 0 10px;color:var(--mute);line-height:1.45}
 .sq-sym.lit{border-color:var(--good);background:#123322;color:var(--good)}
 .sq-sym.bad{border-color:var(--bad);background:#3a1414}
 .sq-foot{display:flex;gap:8px;justify-content:flex-end}
+/* Fishing minigame & Drift Fish Restaurant modal */
+#fishModal{position:fixed;inset:0;z-index:27;display:flex;align-items:center;justify-content:center;background:#05070acc;padding:16px;backdrop-filter:blur(4px)}
+.fm-card{background:var(--panel);border:1px solid var(--line);border-top:3px solid #2dd4bf;border-radius:14px;padding:18px 20px;width:min(680px,96vw);max-height:88vh;overflow:auto;box-shadow:0 24px 70px #000000dd}
+.fm-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.fm-hd h3{margin:0;font-family:var(--display);font-style:italic;font-weight:700;font-size:30px;line-height:1;color:#2dd4bf}
+.fm-sub{font-size:13px;color:var(--mute);margin:0 0 12px;line-height:1.45}
+.fm-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.fm-tabs button{padding:7px 14px;border-radius:8px;background:var(--raise);border:1px solid var(--line);color:var(--mute);font-family:var(--display);font-weight:700;font-size:16px;cursor:pointer}
+.fm-tabs button.on{background:#2dd4bf;border-color:#2dd4bf;color:#05201e}
+.fm-stage{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#fmCvs{display:block;width:100%;max-width:460px;height:auto;border-radius:8px;background:#06131d;cursor:pointer;user-select:none;touch-action:none}
+.fm-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fm-hold{flex:1;min-width:190px;padding:12px 16px;border-radius:8px;border:0;background:#2dd4bf;color:#05201e;font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;user-select:none;touch-action:none}
+.fm-hold.active{background:#5eead4;transform:scale(.99)}
+.fm-hold:disabled{opacity:.45;cursor:default}
+.fm-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.fm-r-common{background:#334155;color:#cbd5e1}
+.fm-r-uncommon{background:#064e3b;color:#34d399}
+.fm-r-rare{background:#0c4a6e;color:#38bdf8}
+.fm-r-legendary{background:#78350f;color:#fde047}
 /* Vehicle weapon elevation crosshair */
 #vAim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:12;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 #vAim .va-ring{width:28px;height:28px;border:2px solid #ffb224dd;border-radius:50%;box-shadow:0 0 8px #000000aa,inset 0 0 6px #ffb22444;position:relative}
@@ -398,6 +418,14 @@ p{margin:0 0 10px;color:var(--mute);line-height:1.45}
     <p class="sq-sub" id="sqSub"></p>
     <div class="sq-body" id="sqBody"></div>
     <div class="sq-foot"><button type="button" class="btn sec" id="sqClose">Close [Esc]</button></div>
+  </div>
+</div>
+<div id="fishModal" hidden>
+  <div class="fm-card" id="fmCard">
+    <div class="fm-hd"><h3 id="fmTitle">Fishing</h3><div style="display:flex;align-items:center;gap:10px"><span id="fmMeta" style="font-family:var(--display);font-weight:700;font-size:17px;color:var(--amber)"></span><button type="button" class="ghost" id="fmClose">Close [Esc]</button></div></div>
+    <p class="fm-sub" id="fmSub"></p>
+    <div class="fm-tabs" id="fmTabs" hidden></div>
+    <div id="fmBody"></div>
   </div>
 </div>
 <div id="overlay" hidden></div>
@@ -599,7 +627,7 @@ const MILES=[
 /* ================= SAVE ================= */
 const KEY='heat-street-v1';
 function defCfg(d){return{paint:d.color,finish:'gloss',rim:d.rim||'#c8ccd2',rimSize:.5,wheelScale:1,bRound:.5,bHeight:1,bWidth:1,bLength:1,bTaper:.5,stripe:d.stripe||null,stripeMode:d.stripeMode||0,spoiler:d.wing||0,kit:d.kit||0,rack:false,bar:false,bull:false,glow:null,ride:d.ride||0,up:{engine:0,turbo:0,weight:0,susp:0,nitro:0},exotic:{},tyre:'road',tyreOwn:['road']}}
-function freshSave(){return{presents:{},v:2,credits:50000,owned:{golf:defCfg(CAR('golf'))},sel:'golf',best:{},races:0,wins:0,claimed:[],props:[],fleet:[],perks:{},finishes:[],houses:[],lands:{},secrets:[],miniQuests:[]}}
+function freshSave(){return{presents:{},v:2,credits:50000,owned:{golf:defCfg(CAR('golf'))},sel:'golf',best:{},races:0,wins:0,claimed:[],props:[],fleet:[],perks:{},finishes:[],houses:[],lands:{},secrets:[],miniQuests:[],fish:{},dishes:{},fishSeen:[],rodLv:0,restOwned:false,restEarned:0,restServed:0}}
 let save=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.owned&&s.sel){if(!s.v){if(s.owned.golf&&!s.owned.golf.spoiler)s.owned.golf.spoiler=1;s.v=2}return Object.assign(freshSave(),s)}}catch(e){}return freshSave()})();
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 let DEV=false;const DEVC=999999999;try{DEV=localStorage.getItem('heat-street-editor')==='1'}catch(e){}
@@ -2755,7 +2783,7 @@ function updateWorld(dt){
  if(R.job)updateJob(dt);
  if(R.exp)updateWorldExpansion(dt);
  updateGadgets(dt);
- updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);updateSideQuests(dt);
+ updateBodyguards(dt);updateAirstrikes(dt);updateEstates(dt);updateSecrets(dt);updateSideQuests(dt);if(typeof updateFishing==='function')updateFishing(dt);
  for(let q=R.F.fly.length-1;q>=0;q--){
   const it=R.F.fly[q];it.t+=dt;it.x+=it.vx*dt;it.z+=it.vz*dt;it.vy-=18*dt;it.y=Math.max(0,it.y+it.vy*dt);
   if(it.y===0&&it.vy<0){it.vy*=-.3;it.vx*=.8;it.vz*=.8}
@@ -2836,6 +2864,7 @@ function updateHudWorld(){
   if(R.base){x.fillStyle='#ff5d5d';x.fillRect(mx(R.base.cx)-3.5,mz(R.base.cz)-3.5,7,7)}
   if(typeof drawEstatesMini==='function')drawEstatesMini(x,sc,mx,mz);
   if(typeof drawSecretsMini==='function')drawSecretsMini(x,sc,mx,mz);
+  if(typeof drawFishingMini==='function')drawFishingMini(x,sc,mx,mz);
   x.restore();
  }else{
   x.drawImage(mini.base,0,0);
@@ -2852,7 +2881,7 @@ function updateHudWorld(){
  (R.players||[p]).forEach(q1=>{const q=q1.foot||q1,cx=mx(q.x),cy=mz(q.z);x.save();x.translate(cx,cy);x.rotate(-q.h);x.fillStyle=q1.slot===1?'#46d1f2':'#ffb224';x.beginPath();x.moveTo(0,-6);x.lineTo(4.2,4.5);x.lineTo(0,2.2);x.lineTo(-4.2,4.5);x.closePath();x.fill();x.restore()});
 }
 function startWorld(pl,job,opts){
- endSplit();closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();
+ endSplit();closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();if(typeof closeFishModal==='function')closeFishModal();
  const d=CAR(save.sel);let cfg=cfgOf(save.sel);
  if(job==='taxi')cfg=Object.assign({},cfg,{paint:'#f2c200',finish:'gloss',stripeMode:0});
  else if(job==='delivery')cfg=Object.assign({},cfg,{paint:'#ff6a00',finish:'gloss',stripeMode:0});
@@ -2875,6 +2904,7 @@ function startWorld(pl,job,opts){
   setupEstates(R.scene,R.F);
   setupSecrets(R.scene);
   setupSideQuests(R.scene);
+  setupFishing(R.scene,R.F);
  }
  if(!job&&!split)setupWorldExpansion(pl);
  $('#hTaxi').hidden=!(job||R.heists||R.chop||R.base||R.exp);
@@ -5316,7 +5346,7 @@ function buildConnectedWorld(startPl,pDef,pCfg,opts){
  );
  INSTLIN=false;
  // ---------- Build & mount all 8 embedded zones ----------
- const zones=[],zoneById={},traffic=[],racers=[],peds=[];
+ const zones=[],zoneById={},traffic=[],racers=[],peds=[],ponds=[];
  for(const cz of CONNECTED_ZONES){
   const zpl=PLACES.find(q=>q.id===cz.id);if(!zpl)continue;
   const subOpts={embed:true,hwySide:cz.hwySide,ox:cz.ox,oz:cz.oz};
@@ -5326,6 +5356,7 @@ function buildConnectedWorld(startPl,pDef,pCfg,opts){
   scene.add(sub.root);
   const Z={id:cz.id,pl:zpl,ox,oz,half:cz.half,hwySide:cz.hwySide,col:cz.col,label:cz.label,root:sub.root,subW:sub.W,subF:sub.F,spawnLocal:sub.spawn,tick:sub.tick||null};
   zones.push(Z);zoneById[cz.id]=Z;
+  (sub.ponds||[]).forEach(pd=>ponds.push(Object.assign({},pd,{x:pd.x+ox,z:pd.z+oz,zone:cz.id})));
   // Merge & world-offset interactive feature arrays
   const sF=sub.F;
   (sF.wr||[]).forEach(r=>{r.x+=ox;r.z+=oz;F.wr.push(r)});
@@ -5441,6 +5472,7 @@ function buildConnectedWorld(startPl,pDef,pCfg,opts){
     for(const c of hwyCyls)cylHit(p,rad,c[0],c[1],c[2],c[3],c[4]);
    }
    collideEstates(p);
+   if(typeof collideFishing==='function')collideFishing(p);
   }
  };
  // ---------- Spawn Player in the Requested Starting Region (or right on the Highway) ----------
@@ -5455,7 +5487,7 @@ function buildConnectedWorld(startPl,pDef,pCfg,opts){
  player.y=Math.max(0,hgtY(spawn.x,spawn.z,1e9));
  racers.unshift(player);
  const R0=worldResult({
-  scene,racers,player,traffic,peds,sun,smoke:worldSmoke(scene),F,W,spawn,pl:startPl,
+  scene,racers,player,traffic,peds,ponds,sun,smoke:worldSmoke(scene),F,W,spawn,pl:startPl,
   connected:true,curZone:startPl.id,police:true,airport:startPl.id==='airport',
   hemi,sunL:sun,bgDay,bgDark:new T.Color(0x06070b),fogDay:scene.fog.color.clone(),fogDark:new T.Color(0x06070b)
  });
@@ -5686,11 +5718,38 @@ function stepHwTraffic(c,dt){
   const rBoxes=[],rObbs=[],rCyls=[];
   const feat=[],inFeat=(x,z)=>(tid==='island'&&x<-226)||feat.some(f=>Math.hypot(f[0]-x,f[1]-z)<f[2]);
   const place=r=>{for(let t=0;t<300;t++){const x=(rnd()*2-1)*(half-r-30),z=(rnd()*2-1)*(half-r-30);if(pathAt(x,z).d<r+7)continue;if(feat.some(f=>Math.hypot(f[0]-x,f[1]-z)<f[2]+r+10))continue;feat.push([x,z,r]);return[x,z]}return null};
-  const zones=[],mapDecor=[],ticks=[],peds=[];
+  const zones=[],mapDecor=[],ticks=[],peds=[],subPonds=[];
   const inZone=(x,z)=>{for(const q of zones){if(q.hx){if(Math.abs(x-q.x)<q.hx&&Math.abs(z-q.z)<q.hz)return q}else{const d=Math.hypot(x-q.x,z-q.z);if(d<q.r&&(q.r0==null||d>q.r0))return q}}return null};
   const wedge=(x,z,hd,Lr,Wr,H,h0,tm,sm)=>{const r={x,z,hd,L:Lr,W:Wr,H,h0:h0||0,fx:Math.sin(hd),fz:Math.cos(hd)};F.wr.push(r);scene.add(rampMeshWorld(r,tm,sm))};
   const disc=(x,z,r,y,mat)=>{const m=new T.Mesh(new T.CircleGeometry(r,48),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
   const big=(kind,x,z,r,h,fy)=>{const o=addObsR(kind,x,z,fy);o.r=r;o.h=h;return o};
+  const addFishPier=(cx,cz,oy,r,woodHex)=>{
+   const woodM=new T.MeshStandardMaterial({color:woodHex||0x6e4a2b,roughness:.85});
+   const postM=new T.MeshStandardMaterial({color:0x422b18,roughness:.9});
+   const pg=new T.Group();pg.position.set(cx,oy,cz+r-2.2);
+   pg.add(box(4.2,.32,7.2,woodM,0,.38,0));
+   [-1.8,1.8].forEach(px=>[-2.8,2.8].forEach(pz=>pg.add(box(.28,1.2,.28,postM,px,.4,pz))));
+   pg.add(box(.24,2.8,.24,postM,1.8,1.4,-2.8));
+   const lamp=new T.Mesh(new T.SphereGeometry(.32,10,8),new T.MeshBasicMaterial({color:0x46f0d2}));lamp.position.set(1.8,2.9,-2.8);pg.add(lamp);
+   const sgn=new T.Mesh(new T.PlaneGeometry(3.8,1.15),new T.MeshBasicMaterial({map:signTexN('FISHING SPOT','#082f49','#38f2d8'),side:T.DoubleSide}));sgn.position.set(0,2.2,2.8);pg.add(sgn);
+   scene.add(pg);
+  };
+  if(tid==='forest'){
+   const fPondSpecs=[{id:'forest_emerald',name:'Emerald Pine Pond',r:22,col:0x1b7a72,rim:0x54634c},{id:'forest_moss',name:'Mossy Creek Pond',r:18,col:0x1f6e78,rim:0x4d5d46}];
+   for(const fp of fPondSpecs){
+    const c=place(fp.r+10);if(!c)continue;
+    const oy=addFlat(c[0],c[1],fp.r+5);
+    disc(c[0],c[1],fp.r,oy+.09,new T.MeshStandardMaterial({color:fp.col,roughness:.12,metalness:.14}));
+    const rim=new T.Mesh(new T.RingGeometry(fp.r-.4,fp.r+2.2,40),new T.MeshStandardMaterial({color:fp.rim,roughness:.92}));rim.rotation.x=-Math.PI/2;rim.position.set(c[0],oy+.05,c[1]);scene.add(rim);
+    // Lily pads floating on the Forest pond
+    const padM=new T.MeshStandardMaterial({color:0x2e8540,roughness:.7});
+    for(let lp=0;lp<10;lp++){const a=lp/10*6.283+rnd()*.4,rr=4+rnd()*(fp.r-7);const m=new T.Mesh(new T.CircleGeometry(.9+rnd()*.7,12),padM);m.rotation.x=-Math.PI/2;m.position.set(c[0]+Math.cos(a)*rr,oy+.13,c[1]+Math.sin(a)*rr);scene.add(m)}
+    addFishPier(c[0],c[1],oy,fp.r,0x6e4a2b);
+    zones.push({x:c[0],z:c[1],r:fp.r,slip:.72,drag:.88,splash:true});
+    mapDecor.push([c[0],c[1],fp.r,'#26a69a']);
+    subPonds.push({id:fp.id,name:fp.name,biome:'forest',x:c[0],z:c[1],y:oy,r:fp.r});
+   }
+  }
   if(tid==='desert'){
    const sTop=new T.MeshStandardMaterial({color:0xdcb878,roughness:1,side:T.DoubleSide}),sSide=new T.MeshStandardMaterial({color:0xb8925a,roughness:1,side:T.DoubleSide});
    const rockM=new T.MeshStandardMaterial({color:0xb0643a,roughness:1,flatShading:true});
@@ -5704,6 +5763,8 @@ function stepHwTraffic(c,dt){
    for(let k=0;k<2;k++){const c=place(46);if(!c)continue;
     const oy=addFlat(c[0],c[1],28);
     disc(c[0],c[1],24,oy+.08,new T.MeshStandardMaterial({color:0x2f9bd1,roughness:.12,metalness:.1}));
+    addFishPier(c[0],c[1],oy,24,0x8a6139);
+    subPonds.push({id:'desert_oasis_'+k,name:k===0?'Sunburst Oasis Pond':'Mirage Oasis Pond',biome:'desert',x:c[0],z:c[1],y:oy,r:24});
     zones.push({x:c[0],z:c[1],r:24,slip:.7,drag:.9,splash:true});mapDecor.push([c[0],c[1],24,'#3f8fd0']);addCrowd(scene,peds,rnd,'area',5,{rect:{cx:c[0],cz:c[1],hw:32,hz:32},by:oy,yf:elev});
     for(let q=0;q<12;q++){const a=q/12*6.283+rnd()*.3,rr=29+rnd()*8,x=c[0]+Math.cos(a)*rr,z=c[1]+Math.sin(a)*rr,s=.9+rnd()*.5,py=elev(x,z);addObsR('trunk',x,z,py);TF1.push({p:[x,py+4.6*s,z],ry:rnd()*3,s:[5.2*s,1.8*s,5.2*s],c:['#2f9a48','#3aa855','#27883f'][rnd()*3|0]})}}
    // rock arches over the roads
@@ -5740,6 +5801,16 @@ function stepHwTraffic(c,dt){
   }
   if(tid==='snow'){
    const iceTop=new T.MeshStandardMaterial({color:0xe8f4fb,roughness:.5,side:T.DoubleSide}),iceSide=new T.MeshStandardMaterial({color:0x9fc4d8,roughness:.6,side:T.DoubleSide});
+   // Glacial Ice-Fishing Pond nestled into a flat snowy basin
+   {const sc=place(30);if(sc){
+    const oy=addFlat(sc[0],sc[1],26);
+    disc(sc[0],sc[1],21,oy+.09,new T.MeshStandardMaterial({color:0x1c6ea4,roughness:.08,metalness:.22}));
+    const rim=new T.Mesh(new T.RingGeometry(20.6,24.2,40),new T.MeshStandardMaterial({color:0xd8eef9,roughness:.35,metalness:.15}));rim.rotation.x=-Math.PI/2;rim.position.set(sc[0],oy+.07,sc[1]);scene.add(rim);
+    addFishPier(sc[0],sc[1],oy,21,0x5a4636);
+    zones.push({x:sc[0],z:sc[1],r:21,slip:.45,drag:.8,splash:true});
+    mapDecor.push([sc[0],sc[1],21,'#38bdf8']);
+    subPonds.push({id:'snow_glacial',name:'Glacial Ice-Fishing Pond',biome:'snow',x:sc[0],z:sc[1],y:oy,r:21});
+   }}
    // skating rinks perched on flat snowy mountain shelves at varied elevations!
    {const rt=(()=>{const c=document.createElement('canvas');c.width=256;c.height=144;const x=c.getContext('2d');x.fillStyle='#d6edf8';x.fillRect(0,0,256,144);
      for(let i=0;i<160;i++){x.strokeStyle=`rgba(255,255,255,${.15+Math.random()*.35})`;x.lineWidth=1;x.beginPath();const a=Math.random()*256,b=Math.random()*144;x.moveTo(a,b);x.lineTo(a+Math.random()*50-25,b+Math.random()*30-15);x.stroke()}
@@ -5846,10 +5917,22 @@ function stepHwTraffic(c,dt){
    const wbm=new T.Mesh(new T.BoxGeometry(1,1,118),new T.MeshStandardMaterial({color:0x1f2a44,roughness:.6}));wbm.position.set(0,14.5,0);wg.add(wbm);rBoxes.push([X0+1.5,X0+2.5,PZ-59,PZ+59,13.8,22.5]);
    const wsg=new T.Mesh(new T.PlaneGeometry(40,9),new T.MeshBasicMaterial({map:signTexN('CAR WATER PARK','#0b1f3a','#38e1ff'),side:T.DoubleSide}));wsg.position.set(0,18,0);wsg.rotation.y=Math.PI/2;wg.add(wsg);scene.add(wg);
    const fountains=[],poolMat=new T.MeshStandardMaterial({map:ptex,roughness:.1,metalness:.1,transparent:true,opacity:.95}),slideCols=[0xc2185b,0x0277bd,0xe08a00,0x2e7d32];
+   let wpIdx=0;
    const mkPool=(u,v,r)=>{const c=U(u,v);disc(c[0],c[1],r,.62,poolMat);
     const rim=new T.Mesh(new T.RingGeometry(r,r+1.4,40),new T.MeshStandardMaterial({color:0xf2f2ee,roughness:.8}));rim.rotation.x=-Math.PI/2;rim.position.set(c[0],.6,c[1]);scene.add(rim);
     zones.push({x:c[0],z:c[1],r,slip:.75,drag:.85,splash:true});mapDecor.push([c[0],c[1],r,'#38b6f0']);
+    subPonds.push({id:'island_wp_'+wpIdx,name:'Water Park Lagoon #'+(++wpIdx),biome:'island',x:c[0],z:c[1],y:.6,r});
     const fm=new T.Mesh(new T.CylinderGeometry(.35,.7,8,10,1,true),new T.MeshBasicMaterial({color:0xcfefff,transparent:true,opacity:.4,depthWrite:false,side:T.DoubleSide}));fm.position.set(c[0],4.6,c[1]);scene.add(fm);fountains.push(fm);return c};
+   // Inland tropical Coral Lagoon Pond with tiki fishing pier
+   {const lc2=land(32);if(lc2){
+    const oy=addFlat(lc2[0],lc2[1],27);
+    disc(lc2[0],lc2[1],22,oy+.09,new T.MeshStandardMaterial({color:0x18b4c9,roughness:.1,metalness:.14}));
+    const rim=new T.Mesh(new T.RingGeometry(21.6,24.8,40),new T.MeshStandardMaterial({color:0xe8d5a2,roughness:.9}));rim.rotation.x=-Math.PI/2;rim.position.set(lc2[0],oy+.05,lc2[1]);scene.add(rim);
+    addFishPier(lc2[0],lc2[1],oy,22,0x8c5e34);
+    zones.push({x:lc2[0],z:lc2[1],r:22,slip:.72,drag:.86,splash:true});
+    mapDecor.push([lc2[0],lc2[1],22,'#22d3ee']);
+    subPonds.push({id:'island_coral',name:'Coral Lagoon Pond',biome:'island',x:lc2[0],z:lc2[1],y:oy,r:22});
+   }}
    let sk=0;
    const carSlide=(pc,from)=>{const dx=pc[0]-from[0],dz=pc[1]-from[1],l=Math.hypot(dx,dz)||1,fx=dx/l,fz=dz/l,hd=Math.atan2(fx,fz),st=new T.MeshStandardMaterial({color:slideCols[sk++%4],roughness:.5,side:T.DoubleSide});
     wedge(pc[0]-fx*24,pc[1]-fz*24,hd,14,7,4.6,.55,st,st);padMesh(scene,F,pc[0]-fx*34,pc[1]-fz*34,hd,false,.55)};
@@ -5984,7 +6067,7 @@ function stepHwTraffic(c,dt){
    mapDraw:(x,s)=>{mapDecor.forEach(d=>{if(typeof d==='function'){d(x,s);return}x.fillStyle=d[3];x.beginPath();x.arc(d[0]*s+75,d[1]*s+75,Math.max(2,d[2]*s),0,6.283);x.fill()});x.lineWidth=2.2;paths.forEach(pt=>{x.strokeStyle=pt.type==='paved'?'#8f9bad':'#b08a5a';x.beginPath();pt.pts.forEach((q,i)=>{const X=q[0]*s+75,Y=q[1]*s+75;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()})}};
   addCrowd(scene,peds,rnd,'path',tid==='forest'?14:18,{paths,yf:elev});
   const res=worldResult({scene,root:scene,racers:player?[player]:[],player,traffic:[],sun,smoke:emb?[]:worldSmoke(scene),F,W,spawn,pl,peds,map:{id:TH.mapId,dirt:true}});
-  res.tick=tickFn;return res;
+  res.tick=tickFn;res.ponds=subPonds;return res;
  }
 function addObs2(F,k,x,z){const o=OBS[k];const it={kind:k,x,z,x0:x,z0:z,ry:0,y:0,scale:1,hit:false,gone:false,r:o.r,heavy:!!o.heavy,loss:o.loss||.9,h:o.h};F.obs.push(it);return it}
 
@@ -6236,7 +6319,37 @@ function buildSuburb(pl,pDef,pCfg,opts){
   subObbs.push([HC.x,HC.z,.4,12.1,9.1,y-4,y+19.5]);
   scene.add(box(.8,34,.8,M.dark,HC.x+16,y+17,HC.z+14));scene.add(box(.15,.15,.15,new T.MeshBasicMaterial({color:0xff3030}),HC.x+16,y+34.2,HC.z+14));
   subCyls.push([HC.x+16,HC.z+14,.65,y-1,y+35])}
+  // Willow Duck Pond in a flat Neighbourhood park clearing
+  const subPonds=[];
+  {let px=null,pz=null;
+   for(let t=0;t<400;t++){
+    const cx=(rnd()*2-1)*(HALF-90),cz=(rnd()*2-1)*(HALF-90);
+    if(Math.hypot(cx-HC.x,cz-HC.z)<HR+32)continue;
+    if(roadNear(cx,cz).d<26||holed(cx,cz)||nearTrench(cx,cz,46))continue;
+    if(hspots.some(q=>Math.hypot(q[0]-cx,q[1]-cz)<30))continue;
+    px=cx;pz=cz;break;
+   }
+   if(px!==null){
+    const py=terr(px,pz),pr=20;
+    const wm=new T.Mesh(new T.CircleGeometry(pr,40),new T.MeshStandardMaterial({color:0x248ea6,roughness:.12,metalness:.14}));
+    wm.rotation.x=-Math.PI/2;wm.position.set(px,py+.09,pz);wm.receiveShadow=true;scene.add(wm);
+    const rim=new T.Mesh(new T.RingGeometry(pr-.3,pr+2.1,40),new T.MeshStandardMaterial({color:0x8a8f82,roughness:.9}));
+    rim.rotation.x=-Math.PI/2;rim.position.set(px,py+.05,pz);scene.add(rim);
+    const padM=new T.MeshStandardMaterial({color:0x329248,roughness:.7});
+    for(let lp=0;lp<9;lp++){const a=lp/9*6.283+rnd()*.4,rr=4+rnd()*(pr-7);const lm=new T.Mesh(new T.CircleGeometry(.85+rnd()*.6,12),padM);lm.rotation.x=-Math.PI/2;lm.position.set(px+Math.cos(a)*rr,py+.13,pz+Math.sin(a)*rr);scene.add(lm)}
+    const woodM=new T.MeshStandardMaterial({color:0x785230,roughness:.85}),postM=new T.MeshStandardMaterial({color:0x4a301a,roughness:.9});
+    const pg=new T.Group();pg.position.set(px,py,pz+pr-2.2);
+    pg.add(box(4.2,.32,7.2,woodM,0,.38,0));
+    [-1.8,1.8].forEach(qx=>[-2.8,2.8].forEach(qz=>pg.add(box(.28,1.2,.28,postM,qx,.4,qz))));
+    pg.add(box(.24,2.8,.24,postM,1.8,1.4,-2.8));
+    const lamp=new T.Mesh(new T.SphereGeometry(.32,10,8),new T.MeshBasicMaterial({color:0x46f0d2}));lamp.position.set(1.8,2.9,-2.8);pg.add(lamp);
+    const sgn=new T.Mesh(new T.PlaneGeometry(3.8,1.15),new T.MeshBasicMaterial({map:signTexN('FISHING SPOT','#082f49','#38f2d8'),side:T.DoubleSide}));sgn.position.set(0,2.2,2.8);pg.add(sgn);
+    scene.add(pg);
+    subPonds.push({id:'suburb_willow',name:'Willow Duck Pond',biome:'suburb',x:px,z:pz,y:py,r:pr});
+   }
+  }
  for(let k=0;k<700;k++){const x=(rnd()*2-1)*(HALF-25),z=(rnd()*2-1)*(HALF-25);if(roadNear(x,z).d<6.5||holed(x,z)||nearTrench(x,z,30))continue;if(Math.hypot(x-HC.x,z-HC.z)<40)continue;
+  if(subPonds.some(pd=>Math.hypot(pd.x-x,pd.z-z)<pd.r+7))continue;
   let ok=true;for(const q of hspots)if(Math.hypot(q[0]-x,q[1]-z)<10){ok=false;break}if(!ok)continue;treeAt(x,z,.8+rnd()*.9)}
  const fm=new T.MeshStandardMaterial({roughness:1,flatShading:true});
  scene.add(inst(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({roughness:.9}),hb,true));
@@ -6292,6 +6405,7 @@ function buildSuburb(pl,pDef,pCfg,opts){
  const peds=[];addCrowd(scene,peds,rnd,'path',24,{paths:roads.filter(r=>r.houses).map(r=>({pts:r.pts,w:r.w})),yf:terr});
  const res=worldResult({scene,root:scene,racers,player,traffic,sun,smoke:emb?[]:worldSmoke(scene),F,W,spawn,pl,peds,sub:true,hemi,sunL:sun,map:{id:'city',dirt:false}});
  if(!emb){res.bgDay=scene.background;res.bgDark=new T.Color(0x06070b);res.fogDay=scene.fog.color.clone();res.fogDark=new T.Color(0x06070b)}
+ res.ponds=subPonds;
  return res;
 }
 function stepPathTraffic(c,dt){
@@ -6601,6 +6715,7 @@ addEventListener('keydown',e=>{
  heldC.add(e.code);
  if(mode==='race'){
   if(R&&R.jobHubOpen){if(!e.repeat&&(e.key==='Escape'||e.key==='j'||e.key==='J')){closeJobHub();e.preventDefault()}return}
+  if(R&&(R.fishMini||R.restOpen)){if(typeof fishModalKey==='function')fishModalKey(e);return}
   if(R&&R.sideModal){if(!e.repeat&&typeof sidePuzzleKey==='function')sidePuzzleKey(e);if(e.key===' '||e.key==='Enter'||e.key==='Escape')e.preventDefault();return}
   if(R&&R.mini&&!paused){if(!e.repeat)robMiniKey(e);else if(e.key===' '||e.key==='Enter'||e.key==='Escape')e.preventDefault();return}
   if(R&&R.split&&(e.code==='Slash'||e.code==='Enter'||e.code==='Backspace'))e.preventDefault();
@@ -6631,7 +6746,7 @@ addEventListener('keydown',e=>{
 });
 /* sniper & vehicle vertical aiming: mouse aims and clicks fire */
 addEventListener('mousemove',e=>{
- if(mode!=='race'||!R||paused||R.split||R.mini)return;
+ if(mode!=='race'||!R||paused||R.split||R.mini||R.fishMini||R.restOpen)return;
  const f=R.player&&R.player.foot;
  if(f&&isSnId(f.wpn)&&e.movementX){f.h-=e.movementX*.0008;return}
  if(!f&&R.player&&R.player.def&&R.player.def.mil){
@@ -6642,14 +6757,14 @@ addEventListener('mousemove',e=>{
  }
 });
 canvas.addEventListener('wheel',e=>{
- if(mode!=='race'||!R||paused||R.split||R.mini)return;
+ if(mode!=='race'||!R||paused||R.split||R.mini||R.fishMini||R.restOpen)return;
  if(!R.player||R.player.foot||!R.player.def||!R.player.def.mil)return;
  e.preventDefault();
  R.player.aimPitch=clampVehPitch(R.player,(R.player.aimPitch||0)-Math.sign(e.deltaY)*.07);
 },{passive:false});
-canvas.addEventListener('mousedown',e=>{if(mode!=='race'||!R||paused||R.split||R.mini||e.button!==0)return;const f=R.player&&R.player.foot;if(f&&f.wpn)f.fireReq=true;else if(!f&&R.player&&R.player.def&&R.player.def.mil)vf1=true});
+canvas.addEventListener('mousedown',e=>{if(mode!=='race'||!R||paused||R.split||R.mini||R.fishMini||R.restOpen||e.button!==0)return;const f=R.player&&R.player.foot;if(f&&f.wpn)f.fireReq=true;else if(!f&&R.player&&R.player.def&&R.player.def.mil)vf1=true});
 addEventListener('mouseup',()=>{vf1=false});
-addEventListener('keyup',e=>{heldC.delete(e.code);held.delete(normK(e.key));if(e.key==='x'||e.key==='X')vf1=false;if(e.key==='v'||e.key==='V')vf2=false;if(e.key==='q'||e.key==='Q'||e.key==='i'||e.key==='I'||e.key==='PageUp')vAimUp=false;if(e.key==='g'||e.key==='G'||e.key==='k'||e.key==='K'||e.key==='PageDown')vAimDn=false;syncKeys()});
+addEventListener('keyup',e=>{if(typeof fishModalKeyUp==='function')fishModalKeyUp(e);heldC.delete(e.code);held.delete(normK(e.key));if(e.key==='x'||e.key==='X')vf1=false;if(e.key==='v'||e.key==='V')vf2=false;if(e.key==='q'||e.key==='Q'||e.key==='i'||e.key==='I'||e.key==='PageUp')vAimUp=false;if(e.key==='g'||e.key==='G'||e.key==='k'||e.key==='K'||e.key==='PageDown')vAimDn=false;syncKeys()});
 addEventListener('blur',()=>{held.clear();heldC.clear();vf1=vf2=vAimUp=vAimDn=false;syncKeys()});
 [['tL','l'],['tR','r'],['tG','g'],['tB','b'],['tH','h'],['tN','n']].forEach(([id,k])=>{
  const el=$('#'+id);const on=e=>{touch[k]=1;e.preventDefault()},off=e=>{touch[k]=0};
@@ -6986,9 +7101,10 @@ function teleportToEstate(kind,id){
  msg('Arrived at '+item.n+'!');
 }
 function estateHwyOpening(x,side){
- // Check if x is at any House or Land Plot driveway opening on this side of the Highway
+ // Check if x is at any House, Land Plot, or Drift Fish Restaurant driveway opening on this side of the Highway
  for(const h of HOUSES)if(h.side===side&&Math.abs(x-h.x)<9.5)return true;
  for(const lp of LAND_PLOTS)if(lp.side===side&&Math.abs(x-lp.x)<10.5)return true;
+ if(side==='north'&&Math.abs(x-240)<11.5)return true;
  return false;
 }
 function isInsideEstateLot(x,z){
@@ -7002,6 +7118,9 @@ function isInsideEstateLot(x,z){
   const z0=Math.min(lp.z,HWY_Z),z1=Math.max(lp.z,HWY_Z);
   if(Math.abs(x-lp.x)<8.5&&z>=z0&&z<=z1)return true;
  }
+ // Drift Fish Restaurant lot, driveway & Drift Fish Lake clearance
+ if(Math.abs(x-240)<28&&z>=HWY_Z&&z<=662)return true;
+ if(Math.hypot(x-295,z-655)<32)return true;
  return false;
 }
 function plotSlotCenter(lp,idx){
@@ -8334,6 +8453,704 @@ function openSidePuzzle(q){
  }
 }
 
+/* ================= FISHING & DRIFT FISH RESTAURANT ================= */
+const FISH_BIOMES={
+ highway:{n:'Drift Fish Lake',loc:'Highway Waterfront (Next to Drift Fish Restaurant)',col:'#2dd4bf'},
+ forest:{n:'Forest Ponds',loc:'Forest (Emerald Pine & Mossy Creek Ponds)',col:'#34d399'},
+ desert:{n:'Desert Oasis Ponds',loc:'Desert (Sunburst & Mirage Oases)',col:'#fbbf24'},
+ snow:{n:'Glacial Ice Pond',loc:'Snowfields (Glacial Ice-Fishing Pond)',col:'#38bdf8'},
+ island:{n:'Island Lagoons & Pools',loc:'Island (Coral Lagoon & Water Park Pools)',col:'#22d3ee'},
+ suburb:{n:'Neighbourhood Pond & Pools',loc:'Neighbourhood (Willow Duck Pond) & Plot Pools',col:'#a3e635'}
+};
+const FISH_SPECIES=[
+ // Highway — Drift Fish Lake
+ {id:'hw_perch',n:'Highway Striped Perch',biome:'highway',rarity:'common',col:'#94a3b8',price:220,minLb:1.2,maxLb:3.8,spd:.34,zoneW:.30},
+ {id:'hw_bass',n:'Turbo Largemouth Bass',biome:'highway',rarity:'uncommon',col:'#34d399',price:480,minLb:3.5,maxLb:9.5,spd:.48,zoneW:.26},
+ {id:'hw_walleye',n:'Neon Walleye',biome:'highway',rarity:'rare',col:'#38bdf8',price:1150,minLb:5.0,maxLb:13.0,spd:.64,zoneW:.22},
+ {id:'hw_sturgeon',n:'Chrome Drift Sturgeon',biome:'highway',rarity:'legendary',col:'#fbbf24',price:3400,minLb:28,maxLb:74,spd:.80,zoneW:.19},
+ // Forest — Emerald Pine & Mossy Creek Ponds
+ {id:'fo_bluegill',n:'Pine Creek Bluegill',biome:'forest',rarity:'common',col:'#60a5fa',price:240,minLb:0.8,maxLb:2.6,spd:.34,zoneW:.30},
+ {id:'fo_trout',n:'Emerald Rainbow Trout',biome:'forest',rarity:'uncommon',col:'#2dd4bf',price:540,minLb:2.5,maxLb:8.2,spd:.50,zoneW:.26},
+ {id:'fo_pike',n:'Timber Northern Pike',biome:'forest',rarity:'rare',col:'#4ade80',price:1300,minLb:8.0,maxLb:22.0,spd:.66,zoneW:.22},
+ {id:'fo_catfish',n:'Ancient Mossy Catfish',biome:'forest',rarity:'legendary',col:'#c084fc',price:3800,minLb:34,maxLb:86,spd:.82,zoneW:.19},
+ // Desert — Sunburst & Mirage Oasis Ponds
+ {id:'de_pupfish',n:'Oasis Gold Pupfish',biome:'desert',rarity:'common',col:'#facc15',price:280,minLb:0.5,maxLb:1.9,spd:.36,zoneW:.29},
+ {id:'de_sunfish',n:'Dune Sunfish',biome:'desert',rarity:'uncommon',col:'#fb923c',price:620,minLb:2.2,maxLb:6.4,spd:.52,zoneW:.25},
+ {id:'de_tilapia',n:'Mirage Red Tilapia',biome:'desert',rarity:'rare',col:'#f87171',price:1450,minLb:4.5,maxLb:11.5,spd:.68,zoneW:.22},
+ {id:'de_arowana',n:'Golden Desert Arowana',biome:'desert',rarity:'legendary',col:'#f59e0b',price:4400,minLb:14,maxLb:36,spd:.84,zoneW:.18},
+ // Snowfields — Glacial Ice-Fishing Pond
+ {id:'sn_smelt',n:'Frostbite Smelt',biome:'snow',rarity:'common',col:'#bae6fd',price:300,minLb:0.6,maxLb:2.1,spd:.36,zoneW:.29},
+ {id:'sn_char',n:'Arctic Silver Char',biome:'snow',rarity:'uncommon',col:'#7dd3fc',price:680,minLb:4.0,maxLb:12.0,spd:.54,zoneW:.25},
+ {id:'sn_salmon',n:'Glacier King Salmon',biome:'snow',rarity:'rare',col:'#fb7185',price:1650,minLb:14.0,maxLb:38.0,spd:.70,zoneW:.21},
+ {id:'sn_coel',n:'Crystal Ice Coelacanth',biome:'snow',rarity:'legendary',col:'#a78bfa',price:5200,minLb:45,maxLb:120,spd:.86,zoneW:.18},
+ // Island — Coral Lagoon & Water Park Pools
+ {id:'is_snapper',n:'Lagoon Red Snapper',biome:'island',rarity:'common',col:'#f43f5e',price:320,minLb:2.0,maxLb:7.5,spd:.38,zoneW:.29},
+ {id:'is_mahi',n:'Tropic Mahi-Mahi',biome:'island',rarity:'uncommon',col:'#22d3ee',price:760,minLb:9.0,maxLb:26.0,spd:.56,zoneW:.25},
+ {id:'is_tuna',n:'Bluefin Reef Tuna',biome:'island',rarity:'rare',col:'#3b82f6',price:1900,minLb:24.0,maxLb:68.0,spd:.72,zoneW:.21},
+ {id:'is_marlin',n:'Royal Reef Marlin',biome:'island',rarity:'legendary',col:'#fde047',price:6000,minLb:65,maxLb:180,spd:.88,zoneW:.18},
+ // Neighbourhood — Willow Duck Pond & Backyard Plot Pools
+ {id:'su_carp',n:'Willow Pond Carp',biome:'suburb',rarity:'common',col:'#d97706',price:210,minLb:2.2,maxLb:7.0,spd:.33,zoneW:.30},
+ {id:'su_crappie',n:'Suburban Speckled Crappie',biome:'suburb',rarity:'uncommon',col:'#a3e635',price:460,minLb:1.4,maxLb:4.2,spd:.47,zoneW:.26},
+ {id:'su_koi',n:'Calico Champion Koi',biome:'suburb',rarity:'rare',col:'#fb923c',price:1250,minLb:4.0,maxLb:11.0,spd:.63,zoneW:.22},
+ {id:'su_goldkoi',n:'Imperial Gold Koi',biome:'suburb',rarity:'legendary',col:'#fde047',price:3600,minLb:7.5,maxLb:18.5,spd:.78,zoneW:.19}
+];
+const FISH_RECIPES=[
+ {id:'rcp_chips',n:'Crispy Highway Fish & Chips',need:{hw_perch:2},pay:1150,desc:'Golden beer-battered Highway Striped Perch with hand-cut fries.'},
+ {id:'rcp_suburb_fry',n:'Willow Park Pan-Fry',need:{su_carp:1,su_crappie:1},pay:1750,desc:'Herb-crusted Neighbourhood carp & speckled crappie with lemon butter.'},
+ {id:'rcp_pine_trout',n:'Pine-Smoked Trout Platter',need:{fo_bluegill:1,fo_trout:1},pay:2100,desc:'Cedar-smoked Forest rainbow trout & bluegill glaze.'},
+ {id:'rcp_ceviche',n:'Sunburst Oasis Ceviche',need:{de_pupfish:1,de_sunfish:1},pay:2500,desc:'Zesty citrus-cured Desert oasis fish with desert chili lime.'},
+ {id:'rcp_tropic_grill',n:'Coral Lagoon Mahi Grill',need:{is_snapper:1,is_mahi:1,hw_bass:1},pay:4400,desc:'Char-grilled tropical Mahi-Mahi, snapper & bass skewers.'},
+ {id:'rcp_sashimi',n:'Glacier Salmon Sashimi',need:{sn_char:1,sn_salmon:1},pay:6400,desc:'Ice-chilled Arctic char & Glacier King Salmon sushi boat.'},
+ {id:'rcp_omakase',n:'Drift Master Omakase',need:{hw_walleye:1,fo_pike:1,is_tuna:1,su_koi:1},pay:16500,desc:'Four-biome rare chef tasting course — Drift Fish signature!' },
+ {id:'rcp_apex_feast',n:'Apex Legendary Seafood Feast',need:{hw_sturgeon:1,de_arowana:1,sn_coel:1,is_marlin:1},pay:58000,desc:'Ultimate 4-legendary banquet sought after by billionaires.'}
+];
+const FISHING_RODS=[
+ {lv:0,n:'Stock Bamboo Rod',price:0,zoneBonus:0,rareBonus:0,biteSpd:1,desc:'Starter fishing rod — catches fish at every pond.'},
+ {lv:1,n:'Carbon Pro Rod',price:12000,zoneBonus:.07,rareBonus:.10,biteSpd:1.35,desc:'Wider catch bar, faster bites & +10% rare/legendary odds.'},
+ {lv:2,n:'Titanium Master Rod',price:42000,zoneBonus:.14,rareBonus:.22,biteSpd:1.75,desc:'Huge catch bar, rapid bites & +22% rare/legendary trophy odds!'}
+];
+const DRIFT_REST={
+ n:'Drift Fish Restaurant',loc:'Central Highway Waterfront (North Side)',
+ x:240,z:625,side:'north',w:28,d:18,h:7.4,price:65000,
+ lakeX:295,lakeZ:655,lakeR:24
+};
+const fishById=id=>FISH_SPECIES.find(f=>f.id===id);
+const recipeById=id=>FISH_RECIPES.find(r=>r.id===id);
+const pondSpecies=biome=>FISH_SPECIES.filter(f=>f.biome===biome);
+function fishInv(){if(!save.fish||typeof save.fish!=='object')save.fish={};return save.fish}
+function dishInv(){if(!save.dishes||typeof save.dishes!=='object')save.dishes={};return save.dishes}
+function fishSeenList(){if(!Array.isArray(save.fishSeen))save.fishSeen=[];return save.fishSeen}
+function curRod(){return FISHING_RODS[clamp(save.rodLv||0,0,FISHING_RODS.length-1)]}
+function fishSellPrice(sp){return Math.round(sp.price*(save.restOwned?1.15:1))}
+function totalFishCount(){return Object.values(fishInv()).reduce((a,b)=>a+(b|0),0)}
+function totalDishCount(){return Object.values(dishInv()).reduce((a,b)=>a+(b|0),0)}
+function totalFishValue(){let s=0;const inv=fishInv();for(const id in inv){const sp=fishById(id);if(sp&&inv[id]>0)s+=fishSellPrice(sp)*inv[id]}return s}
+function totalDishValue(){let s=0;const inv=dishInv();for(const id in inv){const rc=recipeById(id);if(rc&&inv[id]>0)s+=rc.pay*inv[id]}return s}
+function addFish(id,cnt){
+ cnt=cnt||1;const inv=fishInv(),seen=fishSeenList();
+ inv[id]=(inv[id]||0)+cnt;
+ const isNew=!seen.includes(id);
+ if(isNew)seen.push(id);
+ persist();
+ return isNew;
+}
+function sellFish(id,cnt){
+ const sp=fishById(id),inv=fishInv();
+ if(!sp||!(inv[id]>0))return 0;
+ const n=Math.min(cnt||1,inv[id]);
+ inv[id]-=n;if(inv[id]<=0)delete inv[id];
+ const pay=fishSellPrice(sp)*n;
+ save.credits+=pay;persist();updateWallet();
+ (R?msg:toast)('Sold '+n+'× '+sp.n+' for +'+fmt(pay)+' cr'+(save.restOwned?' (incl. +15% owner bonus)':''));
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return pay;
+}
+function sellAllFish(){
+ const inv=fishInv();let tot=0,cnt=0;
+ for(const id of Object.keys(inv)){
+  const sp=fishById(id),n=inv[id]|0;if(!sp||n<=0)continue;
+  tot+=fishSellPrice(sp)*n;cnt+=n;delete inv[id];
+ }
+ if(cnt<=0){(R?msg:toast)('Your fish cooler is empty!');return 0}
+ save.credits+=tot;persist();updateWallet();robTone(680,.14,'triangle',.2);
+ (R?msg:toast)('Sold '+cnt+' fish for +'+fmt(tot)+' cr!');
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return tot;
+}
+function canCookRecipe(id){
+ const rc=recipeById(id),inv=fishInv();if(!rc)return false;
+ for(const k in rc.need)if((inv[k]||0)<rc.need[k])return false;
+ return true;
+}
+function cookRecipe(id){
+ const rc=recipeById(id),inv=fishInv(),di=dishInv();
+ if(!rc||!canCookRecipe(id)){(R?msg:toast)('Missing fish ingredients for '+(rc?rc.n:'recipe')+'!');return false}
+ for(const k in rc.need){inv[k]-=rc.need[k];if(inv[k]<=0)delete inv[k]}
+ di[id]=(di[id]||0)+1;
+ persist();robTone(620,.12,'triangle',.2);
+ (R?msg:toast)('Cooked '+rc.n+'! '+(save.restOwned?'Serve it at Drift Fish Restaurant for +'+fmt(rc.pay)+' cr + tips!':'Buy Drift Fish Restaurant ($65,000) to serve it for +'+fmt(rc.pay)+' cr + tips!'));
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return true;
+}
+function buyDriftRestaurant(){
+ if(save.restOwned){(R?msg:toast)('You already own Drift Fish Restaurant!');return false}
+ if(save.credits<DRIFT_REST.price){(R?msg:toast)('Need '+fmt(DRIFT_REST.price)+' credits to buy Drift Fish Restaurant');return false}
+ save.credits-=DRIFT_REST.price;save.restOwned=true;
+ persist();updateWallet();robTone(520,.14,'triangle',.22);setTimeout(()=>robTone(780,.18,'triangle',.22),120);
+ if(R&&R.fishing)refreshRestVisual();
+ (R?msg:toast)('Bought Drift Fish Restaurant! Walk inside to cook recipes, serve dishes for big profits + tips & earn +15% on raw fish!');
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return true;
+}
+function serveDish(id,cnt){
+ if(!save.restOwned){(R?msg:toast)('Buy Drift Fish Restaurant ('+fmt(DRIFT_REST.price)+' cr) first to use the restaurant and serve dishes!');return 0}
+ const rc=recipeById(id),di=dishInv();
+ if(!rc||!(di[id]>0))return 0;
+ const n=Math.min(cnt||1,di[id]);
+ di[id]-=n;if(di[id]<=0)delete di[id];
+ const base=rc.pay*n,tip=Math.round(base*(.10+Math.random()*.12)/10)*10,tot=base+tip;
+ save.credits+=tot;save.restEarned=(save.restEarned||0)+tot;save.restServed=(save.restServed||0)+n;
+ persist();updateWallet();robTone(740,.14,'triangle',.22);
+ (R?msg:toast)('Served '+n+'× '+rc.n+' at Drift Fish Restaurant! +'+fmt(base)+' cr + '+fmt(tip)+' cr tip!');
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return tot;
+}
+function serveAllDishes(){
+ if(!save.restOwned){(R?msg:toast)('Buy Drift Fish Restaurant ('+fmt(DRIFT_REST.price)+' cr) first to serve dishes!');return 0}
+ const di=dishInv();let base=0,cnt=0;
+ for(const id of Object.keys(di)){
+  const rc=recipeById(id),n=di[id]|0;if(!rc||n<=0)continue;
+  base+=rc.pay*n;cnt+=n;delete di[id];
+ }
+ if(cnt<=0){(R?msg:toast)('No cooked recipes ready — cook a recipe from your fish first!');return 0}
+ const tip=Math.round(base*(.12+Math.random()*.12)/10)*10,tot=base+tip;
+ save.credits+=tot;save.restEarned=(save.restEarned||0)+tot;save.restServed=(save.restServed||0)+cnt;
+ persist();updateWallet();robTone(660,.12,'triangle',.2);setTimeout(()=>robTone(880,.18,'triangle',.22),110);
+ (R?msg:toast)('Served '+cnt+' gourmet dish'+(cnt>1?'es':'')+' at Drift Fish Restaurant! +'+fmt(base)+' cr + '+fmt(tip)+' cr chef tip!');
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return tot;
+}
+function buyFishingRod(lv){
+ const rod=FISHING_RODS[lv];
+ if(!rod||(save.rodLv||0)>=lv)return false;
+ if(save.credits<rod.price){(R?msg:toast)('Need '+fmt(rod.price)+' cr for '+rod.n);return false}
+ save.credits-=rod.price;save.rodLv=lv;
+ persist();updateWallet();robTone(680,.15,'triangle',.2);
+ (R?msg:toast)('Equipped '+rod.n+'! '+rod.desc);
+ if(R&&R.restOpen)renderRestModal();
+ if(R&&R.jobHubOpen)renderJobHub();
+ return true;
+}
+function teleportToRestaurant(){
+ if(!R||!R.world||!R.connected)return;
+ const p=R.player;
+ if(p.foot){R.scene.remove(p.foot.w);p.foot=null}
+ p.x=DRIFT_REST.x;p.z=DRIFT_REST.z-DRIFT_REST.d/2-11;p.y=worldGround(p.x,p.z,0);p.h=0;
+ p.vx=p.vz=p.vy=0;p.vf=0;p.air=false;p.flying=false;
+ closeJobHub();closeFishModal();
+ msg('Arrived at Drift Fish Restaurant & Drift Fish Lake!');
+}
+function allFishablePonds(){
+ const out=(R&&R.ponds)?R.ponds.slice():[];
+ if(R&&R.estates){
+  for(const lp of LAND_PLOTS){
+   if(!hasLand(lp.id))continue;
+   const slots=landSlots(lp.id);
+   slots.forEach((bid,idx)=>{
+    if(bid==='pool'){
+     const[sx,sz]=plotSlotCenter(lp,idx);
+     out.push({id:'plot_pool_'+lp.id+'_'+idx,name:lp.n+' Koi Pool',biome:'suburb',x:sx,z:sz,y:0,r:8.5,zone:'highway'});
+    }
+   });
+  }
+ }
+ return out;
+}
+
+function setupFishing(scene,F){
+ if(!R||!R.connected)return;
+ R.ponds=R.ponds||[];
+ const D=DRIFT_REST,g=new T.Group();g.position.set(D.x,0,D.z);scene.add(g);
+ const fz=-1; // front faces -z toward Central Highway z=560
+ // 1. Paved driveway + parking lot + waterfront timber deck
+ const drvMat=new T.MeshStandardMaterial({color:0x333942,roughness:.88,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const drvStart=fz*(D.d/2+2),drvEnd=HWY_Z-D.z-(fz*15),drvLen=Math.abs(drvEnd-drvStart);
+ const drv=new T.Mesh(new T.PlaneGeometry(14,drvLen+4),drvMat);drv.rotation.x=-Math.PI/2;drv.position.set(0,.055,(drvStart+drvEnd)/2);drv.receiveShadow=true;g.add(drv);
+ const lot=new T.Mesh(new T.PlaneGeometry(D.w+20,D.d+20),new T.MeshStandardMaterial({color:0x3c434e,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1}));
+ lot.rotation.x=-Math.PI/2;lot.position.set(0,.04,-2);lot.receiveShadow=true;g.add(lot);
+ // Wooden waterfront patio extending east toward Drift Fish Lake
+ const woodM=new T.MeshStandardMaterial({color:0x7d5533,roughness:.82});
+ const deck=box(22,.36,18,woodM,D.w/2+10,.18,4);g.add(deck);
+ // 2. Walk-in 3D Restaurant Shell (solid walls & roof, front open doorway when owned)
+ const wallM=new T.MeshStandardMaterial({color:0x1f2d3d,roughness:.72});
+ const cedarM=new T.MeshStandardMaterial({color:0x9c663c,roughness:.78});
+ const trimM=new T.MeshStandardMaterial({color:0xf8fafc,roughness:.6});
+ const roofM=new T.MeshStandardMaterial({color:0x0f172a,roughness:.55,metalness:.25});
+ const coralM=new T.MeshStandardMaterial({color:0xff6b57,emissive:0xff5533,emissiveIntensity:.55,roughness:.25});
+ const tealM=new T.MeshStandardMaterial({color:0x2dd4bf,emissive:0x14b8a6,emissiveIntensity:.65,roughness:.2});
+ const glassM=new T.MeshStandardMaterial({color:0x99f6e4,roughness:.08,metalness:.2,transparent:true,opacity:.32});
+ const frameM=new T.MeshStandardMaterial({color:0x0f172a,roughness:.4,metalness:.6});
+ const flrM=new T.MeshStandardMaterial({color:0x2b3646,roughness:.82});
+ const hw=D.w/2,hd=D.d/2,H=D.h,dw=1.85;
+ // Interior floor + ceiling + roof overhang
+ const flr=new T.Mesh(new T.PlaneGeometry(D.w-.4,D.d-.4),flrM);flr.rotation.x=-Math.PI/2;flr.position.y=.08;flr.receiveShadow=true;g.add(flr);
+ g.add(box(D.w+2.8,.65,D.d+2.8,roofM,0,H+.32,0));
+ g.add(box(D.w+3.1,.28,D.d+3.1,tealM,0,H+.02,0));
+ // Back wall (solid cedar + slate)
+ g.add(box(D.w,H,.6,wallM,0,H/2,hd));
+ // Left & Right walls (panoramic window strip on east lake-facing side)
+ g.add(box(.6,H,D.d,cedarM,-hw,H/2,0));
+ g.add(box(.6,2.2,D.d,cedarM,hw,1.1,0),box(.6,2.2,D.d,wallM,hw,H-1.1,0),box(.18,3.2,D.d-2,glassM,hw,3.8,0));
+ // Front wall split around the 3.7m glass double doorway
+ const segW=hw-dw;
+ g.add(box(segW,H,.6,cedarM,-(dw+segW/2),H/2,fz*hd));
+ g.add(box(segW,H,.6,cedarM,(dw+segW/2),H/2,fz*hd));
+ g.add(box(dw*2,H-3.5,.6,wallM,0,3.5+(H-3.5)/2,fz*hd));
+ // Warm glowing front bistro windows
+ [-8.5,8.5].forEach(wx=>g.add(box(5.6,2.8,.2,new T.MeshBasicMaterial({color:0xffe6b3}),wx,3.5,fz*(hd+.25))));
+ // Swinging glass double doors
+ const doorL=new T.Group();doorL.position.set(-dw,0,fz*hd);
+ doorL.add(box(dw-.06,3.4,.12,glassM,dw/2,1.7,0),box(.12,3.4,.18,frameM,.06,1.7,0),box(.12,3.4,.18,frameM,dw-.08,1.7,0),box(.09,.85,.24,coralM,dw-.26,1.55,0));
+ const doorR=new T.Group();doorR.position.set(dw,0,fz*hd);
+ doorR.add(box(dw-.06,3.4,.12,glassM,-dw/2,1.7,0),box(.12,3.4,.18,frameM,-.06,1.7,0),box(.12,3.4,.18,frameM,-dw+.08,1.7,0),box(.09,.85,.24,coralM,-dw+.26,1.55,0));
+ g.add(doorL,doorR);
+ // Rooftop glowing neon sign & stylized 3D neon fish sculpture
+ const signBoard=new T.Mesh(new T.BoxGeometry(20,3.4,.6),new T.MeshBasicMaterial({map:signTexN('DRIFT FISH RESTAURANT','#082f49','#2dd4bf')}));
+ signBoard.position.set(0,H+2.6,fz*(hd-.5));g.add(signBoard);
+ const neonFish=new T.Group();neonFish.position.set(0,H+5.6,fz*(hd-.5));
+ const fBody=new T.Mesh(new T.SphereGeometry(1.5,14,10),coralM);fBody.scale.set(2.1,.85,.55);neonFish.add(fBody);
+ const fTail=new T.Mesh(new T.ConeGeometry(1.3,2.2,4),tealM);fTail.rotation.z=Math.PI/2;fTail.position.x=-3.2;neonFish.add(fTail);
+ const fEye=new T.Mesh(new T.SphereGeometry(.26,8,8),new T.MeshBasicMaterial({color:0xffffff}));fEye.position.set(2.1,.3,.45);neonFish.add(fEye);
+ g.add(neonFish);
+ // 3. Walk-in Interior: Seafood Kitchen Counter, Dining Tables & Warm Lights
+ const counterM=new T.MeshStandardMaterial({color:0xe2e8f0,roughness:.3,metalness:.5});
+ g.add(box(12,1.25,2.2,counterM,0,.62,hd-3.2));
+ g.add(box(11.6,.5,2.0,new T.MeshStandardMaterial({color:0x334155,metalness:.7,roughness:.3}),0,4.8,hd-3.2));
+ g.add(box(2.6,.6,1.2,tealM,0,1.55,hd-3.2));
+ // Bistro dining tables inside + outdoor patio tables
+ [[-7.5,-2],[7.5,-2],[-7.5,2.2],[7.5,2.2]].forEach(([tx,tz])=>{
+  g.add(box(2.6,.18,1.8,trimM,tx,1.0,tz),box(.35,1.0,.35,frameM,tx,.5,tz));
+ });
+ // 4. Front Ownership / For-Sale Sign + Glowing Beacon + Outdoor Fish Market Dock
+ const signX=D.x-9.5,signZ=D.z+fz*(hd+5.5);
+ const signMesh=new T.Mesh(new T.BoxGeometry(6.2,2.2,.25),new T.MeshBasicMaterial({map:signTexN(save.restOwned?'OWNED · OPEN KITCHEN':'FOR SALE · $65,000',save.restOwned?'#064e3b':'#7c2d12',save.restOwned?'#5eead4':'#ffd24a')}));
+ signMesh.position.set(-9.5,2.5,fz*(hd+5.5));g.add(signMesh);
+ g.add(box(.24,2.4,.24,frameM,-11.6,1.2,fz*(hd+5.5)),box(.24,2.4,.24,frameM,-7.4,1.2,fz*(hd+5.5)));
+ const bcn=new T.Mesh(new T.CylinderGeometry(.55,2.2,10,16,1,true),new T.MeshBasicMaterial({color:save.restOwned?0x2dd4bf:0xffb224,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}));
+ bcn.position.set(0,5,fz*(hd+5.5));g.add(bcn);
+ // Service ring right out front for easy drive-up or walk-in
+ const srvRing=new T.Mesh(new T.RingGeometry(2.6,3.4,28),new T.MeshBasicMaterial({color:0x2dd4bf,side:T.DoubleSide,transparent:true,opacity:.7}));
+ srvRing.rotation.x=-Math.PI/2;srvRing.position.set(0,.12,fz*(hd+5.5));g.add(srvRing);
+ // Outdoor Fish Market Dock on the east deck (sell raw fish anytime!)
+ const mktX=D.x+hw+11,mktZ=D.z+4;
+ g.add(box(4.6,2.8,3.2,cedarM,hw+11,1.4,1.6));
+ g.add(box(5.4,.3,4.2,coralM,hw+11,3.0,1.6));
+ const mktSgn=new T.Mesh(new T.PlaneGeometry(4.4,1.2),new T.MeshBasicMaterial({map:signTexN('FISH MARKET · SELL','#1e293b','#ffd24a'),side:T.DoubleSide}));
+ mktSgn.position.set(hw+11,3.8,1.6);g.add(mktSgn);
+ // 5. Drift Fish Lake right beside the restaurant patio (x=295, z=655, r=24)
+ const lx=D.lakeX,lz=D.lakeZ,lr=D.lakeR;
+ const lakeM=new T.Mesh(new T.CircleGeometry(lr,48),new T.MeshStandardMaterial({color:0x0e8aa8,roughness:.1,metalness:.16}));
+ lakeM.rotation.x=-Math.PI/2;lakeM.position.set(lx,.08,lz);lakeM.receiveShadow=true;scene.add(lakeM);
+ const lRim=new T.Mesh(new T.RingGeometry(lr-.4,lr+2.6,48),new T.MeshStandardMaterial({color:0x7c8676,roughness:.92}));
+ lRim.rotation.x=-Math.PI/2;lRim.position.set(lx,.045,lz);scene.add(lRim);
+ const padM=new T.MeshStandardMaterial({color:0x2f8f46,roughness:.7});
+ for(let i=0;i<11;i++){const a=i/11*6.283+.2,rr=5+(i*5.3)%(lr-8);const lm=new T.Mesh(new T.CircleGeometry(1.05,12),padM);lm.rotation.x=-Math.PI/2;lm.position.set(lx+Math.cos(a)*rr,.12,lz+Math.sin(a)*rr);scene.add(lm)}
+ // Fishing pier connecting restaurant waterfront toward Drift Fish Lake
+ const pier=new T.Group();pier.position.set(lx-lr+2,0,lz-10);pier.rotation.y=.55;
+ pier.add(box(4.6,.34,10,woodM,0,.38,0));
+ [-2,2].forEach(px=>[-4,4].forEach(pz=>pier.add(box(.3,1.3,.3,frameM,px,.4,pz))));
+ const pLamp=new T.Mesh(new T.SphereGeometry(.36,10,8),new T.MeshBasicMaterial({color:0x2dd4bf}));pLamp.position.set(2,3,-4);pier.add(pLamp);
+ pier.add(box(.24,2.9,.24,frameM,2,1.45,-4));
+ const pSgn=new T.Mesh(new T.PlaneGeometry(4.4,1.25),new T.MeshBasicMaterial({map:signTexN('DRIFT FISH LAKE','#082f49','#38f2d8'),side:T.DoubleSide}));
+ pSgn.position.set(0,2.3,4.2);pier.add(pSgn);
+ scene.add(pier);
+ R.ponds.push({id:'highway_drift_lake',name:'Drift Fish Lake',biome:'highway',x:lx,z:lz,y:0,r:lr,zone:'highway'});
+ // 3D bobber & ripple for live pond fishing visual
+ const bobG=new T.Group();bobG.visible=false;
+ const bobBall=new T.Mesh(new T.SphereGeometry(.34,10,8),new T.MeshBasicMaterial({color:0xff4444}));bobBall.position.y=.12;
+ const bobTop=new T.Mesh(new T.SphereGeometry(.28,10,8),new T.MeshBasicMaterial({color:0xffffff}));bobTop.position.y=.32;
+ const bobRip=new T.Mesh(new T.RingGeometry(.55,.85,20),new T.MeshBasicMaterial({color:0x99f6e4,side:T.DoubleSide,transparent:true,opacity:.7}));bobRip.rotation.x=-Math.PI/2;bobRip.position.y=.08;
+ bobG.add(bobBall,bobTop,bobRip);scene.add(bobG);
+
+ R.fishing={
+  rest:{g,doorL,doorR,doorOpen:0,neonFish,signMesh,bcn,fz,signX,signZ,mktX,mktZ,srvX:D.x,srvZ:D.z+fz*(hd+5.5),kioskX:D.x,kioskZ:D.z+hd-4.8},
+  bobG,bobRip,hadPrompt:false,inRest:false
+ };
+}
+function refreshRestVisual(){
+ if(!R||!R.fishing||!R.fishing.rest)return;
+ const rt=R.fishing.rest;
+ rt.signMesh.material.map=signTexN(save.restOwned?'OWNED · OPEN KITCHEN':'FOR SALE · $65,000',save.restOwned?'#064e3b':'#7c2d12',save.restOwned?'#5eead4':'#ffd24a');
+ rt.signMesh.material.needsUpdate=true;
+ rt.bcn.material.color.setHex(save.restOwned?0x2dd4bf:0xffb224);
+}
+function collideFishing(p){
+ if(!R||!R.fishing||!R.fishing.rest)return;
+ const D=DRIFT_REST,hw=D.w/2,hd=D.d/2,H=D.h,fz=-1,dw=1.85;
+ if(Math.abs(p.x-D.x)>hw+16||Math.abs(p.z-D.z)>hd+10)return;
+ const rad=bodyRad(p);
+ // Solid roof against flying vehicles
+ rectHit(p,rad,D.x-hw-1.4,D.x+hw+1.4,D.z-hd-1.4,D.z+hd+1.4,H-.3,H+6);
+ // Back, left & right solid walls
+ rectHit(p,rad,D.x-hw,D.x+hw,D.z+hd-.45,D.z+hd+.45,-1,H);
+ rectHit(p,rad,D.x-hw-.45,D.x-hw+.45,D.z-hd,D.z+hd,-1,H);
+ rectHit(p,rad,D.x+hw-.45,D.x+hw+.45,D.z-hd,D.z+hd,-1,H);
+ // Front wall: solid if unowned or in vehicle; open 3.7m doorway when owned & on foot!
+ const allowDoor=!!(save.restOwned&&p.def&&p.def.body==='foot');
+ if(!allowDoor){
+  rectHit(p,rad,D.x-hw,D.x+hw,D.z+fz*hd-.45,D.z+fz*hd+.45,-1,H);
+ }else{
+  rectHit(p,rad,D.x-hw,D.x-dw,D.z+fz*hd-.45,D.z+fz*hd+.45,-1,H);
+  rectHit(p,rad,D.x+dw,D.x+hw,D.z+fz*hd-.45,D.z+fz*hd+.45,-1,H);
+  // Solid interior kitchen counter
+  rectHit(p,rad,D.x-6.1,D.x+6.1,D.z+hd-4.4,D.z+hd-2.0,-1,2.2);
+ }
+ // Outdoor Fish Market kiosk stall
+ rectHit(p,rad,D.x+hw+8.6,D.x+hw+13.4,D.z,D.z+3.3,-1,3.5);
+}
+
+/* --- Interactive Fishing Minigame & Drift Fish Restaurant Modal --- */
+let fmRestTab='kitchen';
+function closeFishModal(){
+ if(R){
+  R.fishMini=null;R.restOpen=false;
+  if(R.fishing&&R.fishing.bobG)R.fishing.bobG.visible=false;
+ }
+ const el=$('#fishModal');if(el)el.hidden=true;
+}
+$('#fmClose').addEventListener('click',()=>closeFishModal());
+
+function rollPondFish(biome){
+ const list=pondSpecies(biome);
+ if(!list.length)return FISH_SPECIES[0];
+ const rod=curRod(),rb=rod.rareBonus||0;
+ // Weights: common, uncommon, rare, legendary (upgraded rods shift odds toward rare/legendary!)
+ const wts=[Math.max(.18,.52-rb*.9),Math.max(.22,.28-rb*.1),.14+rb*.65,.06+rb*.35];
+ const sum=wts.reduce((a,b)=>a+b,0);let roll=Math.random()*sum;
+ for(let i=0;i<list.length;i++){roll-=wts[i]||.1;if(roll<=0)return list[i]}
+ return list[list.length-1];
+}
+function openFishing(pond){
+ if(!R||!pond)return;
+ closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();
+ held.clear();syncKeys();
+ R.restOpen=false;
+ const rod=curRod(),sp=rollPondFish(pond.biome),bm=FISH_BIOMES[pond.biome]||FISH_BIOMES.highway;
+ const M={
+  pond,sp,phase:'cast',timer:(.8+Math.random()*1.1)/rod.biteSpd,biteT:0,
+  fishPos:.5,fishVel:0,fishTgt:.5,fishNext:0,
+  barPos:.45,barVel:0,barW:clamp(sp.zoneW+rod.zoneBonus,.18,.48),
+  prog:.34,hold:false,lb:0,isNew:false,waves:0
+ };
+ R.fishMini=M;
+ setRobPrompt(null);
+ // Place live 3D bobber into the pond water
+ if(R.fishing&&R.fishing.bobG){
+  const p=R.player.foot||R.player,dx=pond.x-p.x,dz=pond.z-p.z,d=Math.hypot(dx,dz)||1;
+  const bx=pond.x-(dx/d)*Math.min(pond.r*.45,6),bz=pond.z-(dz/d)*Math.min(pond.r*.45,6);
+  R.fishing.bobG.position.set(bx,(pond.y||0)+.08,bz);R.fishing.bobG.visible=true;
+ }
+ const modal=$('#fishModal');modal.hidden=false;
+ $('#fmTabs').hidden=true;
+ $('#fmCard').style.borderTopColor=bm.col;
+ $('#fmTitle').textContent='Fishing — '+pond.name;
+ $('#fmTitle').style.color=bm.col;
+ $('#fmMeta').textContent=rod.n+' · Cooler: '+totalFishCount();
+ const seen=fishSeenList(),spList=pondSpecies(pond.biome);
+ $('#fmSub').innerHTML=`<span>${bm.n} — species here: ${spList.map(f=>`<b style="color:${f.col}">${seen.includes(f.id)?f.n:'??? ('+f.rarity+')'}</b>`).join(' · ')}</span>`;
+ $('#fmBody').innerHTML=`
+  <div class="fm-stage">
+   <canvas id="fmCvs" width="460" height="205"></canvas>
+   <div id="fmStatus" style="font-family:var(--display);font-weight:700;font-size:22px;color:#5eead4;text-align:center">Line cast! Wait for a bite...</div>
+  </div>
+  <div class="fm-foot">
+   <button type="button" class="fm-hold" id="fmActBtn">Wait for Bite... [Space]</button>
+   <button type="button" class="btn sec" id="fmMarketBtn">Open Restaurant / Cooler</button>
+  </div>`;
+ const btn=$('#fmActBtn'),cvs=$('#fmCvs');
+ const setHold=v=>{if(!R||!R.fishMini)return;R.fishMini.hold=v;btn.classList.toggle('active',v);if(v)fishMiniPress()};
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();setHold(true)});
+ btn.addEventListener('pointerup',()=>setHold(false));
+ btn.addEventListener('pointercancel',()=>setHold(false));
+ btn.addEventListener('pointerleave',()=>setHold(false));
+ cvs.addEventListener('pointerdown',e=>{e.preventDefault();setHold(true)});
+ cvs.addEventListener('pointerup',()=>setHold(false));
+ $('#fmMarketBtn').addEventListener('click',()=>openRestaurant('market'));
+ robTone(420,.12,'sine',.15);
+ drawFishMini();
+}
+function fishMiniPress(){
+ const M=R&&R.fishMini;if(!M)return;
+ if(M.phase==='bite'){
+  M.phase='reel';M.prog=.36;
+  robTone(720,.14,'triangle',.22);
+  const st=$('#fmStatus'),bt=$('#fmActBtn');
+  if(st){st.textContent='HOOKED! Hold [Space] / Button to keep green zone on the fish!';st.style.color='#ffd24a'}
+  if(bt)bt.textContent='HOLD TO REEL RIGHT [Space]';
+ }else if(M.phase==='caught'||M.phase==='lost'){
+  openFishing(M.pond);
+ }
+}
+function finishFishCatch(M){
+ M.phase='caught';
+ M.lb=+(M.sp.minLb+Math.random()*(M.sp.maxLb-M.sp.minLb)).toFixed(1);
+ M.isNew=addFish(M.sp.id,1);
+ $('#fmMeta').textContent=curRod().n+' · Cooler: '+totalFishCount();
+ robTone(580,.12,'triangle',.22);setTimeout(()=>robTone(860,.2,'triangle',.24),110);
+ const st=$('#fmStatus'),bt=$('#fmActBtn');
+ if(st){
+  st.innerHTML=`CAUGHT <span style="color:${M.sp.col}">${M.sp.n}</span> (${M.lb} lb · <span class="fm-badge fm-r-${M.sp.rarity}">${M.sp.rarity}</span>)${M.isNew?' · <b style="color:#fde047">NEW!</b>':''} — Value ${fmt(fishSellPrice(M.sp))} cr`;
+  st.style.color='#59e08a';
+ }
+ if(bt){bt.textContent='Cast Again [Space]';bt.classList.remove('active')}
+ const seen=fishSeenList(),bm=FISH_BIOMES[M.pond.biome]||FISH_BIOMES.highway,spList=pondSpecies(M.pond.biome);
+ $('#fmSub').innerHTML=`<span>${bm.n} — species here: ${spList.map(f=>`<b style="color:${f.col}">${seen.includes(f.id)?f.n:'??? ('+f.rarity+')'}</b>`).join(' · ')}</span>`;
+ msg('Caught '+M.sp.n+' ('+M.lb+' lb) at '+M.pond.name+'!');
+}
+function stepFishMini(dt){
+ const M=R&&R.fishMini;if(!M)return;
+ M.waves+=dt*3.2;
+ if(M.phase==='cast'){
+  M.timer-=dt;
+  if(M.timer<=0){
+   M.phase='bite';M.biteT=2.4;
+   robTone(880,.14,'sine',.24);
+   const st=$('#fmStatus'),bt=$('#fmActBtn');
+   if(st){st.textContent='SPLASH! BITE! Press [Space] or Tap NOW to hook!';st.style.color='#ff6b57'}
+   if(bt)bt.textContent='HOOK FISH NOW! [Space]';
+   if(M.hold)fishMiniPress();
+  }
+ }else if(M.phase==='bite'){
+  M.biteT-=dt;
+  if(M.biteT<=0){
+   M.phase='lost';robTone(180,.2,'sawtooth',.16);
+   const st=$('#fmStatus'),bt=$('#fmActBtn');
+   if(st){st.textContent='Too slow! The fish swam away.';st.style.color='#ff5d5d'}
+   if(bt)bt.textContent='Cast Again [Space]';
+  }
+ }else if(M.phase==='reel'){
+  // Smooth darting fish AI
+  M.fishNext-=dt;
+  if(M.fishNext<=0){
+   M.fishTgt=.08+Math.random()*.84;
+   M.fishNext=.45+Math.random()*.75;
+  }
+  const diff=M.fishTgt-M.fishPos;
+  M.fishVel+=(clamp(diff*4.5,-M.sp.spd*1.4,M.sp.spd*1.4)-M.fishVel)*Math.min(1,dt*4.5);
+  M.fishPos=clamp(M.fishPos+M.fishVel*dt,.05,.95);
+  // Player-controlled catch bar (hold = accelerate right, release = drift left)
+  const acc=M.hold?2.2:-1.75;
+  M.barVel=clamp(M.barVel+acc*dt,-1.15,1.15);
+  M.barPos+=M.barVel*dt;
+  if(M.barPos<M.barW/2){M.barPos=M.barW/2;M.barVel=Math.max(0,M.barVel*-.25)}
+  if(M.barPos>1-M.barW/2){M.barPos=1-M.barW/2;M.barVel=Math.min(0,M.barVel*-.25)}
+  const inside=Math.abs(M.fishPos-M.barPos)<=M.barW/2+.028;
+  M.prog=clamp(M.prog+(inside?.34:-.17)*dt,0,1);
+  if(M.prog>=1)finishFishCatch(M);
+  else if(M.prog<=0){
+   M.phase='lost';robTone(180,.22,'sawtooth',.16);
+   const st=$('#fmStatus'),bt=$('#fmActBtn');
+   if(st){st.textContent='Line snapped! '+M.sp.n+' got away.';st.style.color='#ff5d5d'}
+   if(bt){bt.textContent='Cast Again [Space]';bt.classList.remove('active')}
+  }
+ }
+ drawFishMini();
+}
+function drawFishMini(){
+ const M=R&&R.fishMini,cvs=$('#fmCvs');if(!M||!cvs)return;
+ const ctx=cvs.getContext('2d'),W=cvs.width,H=cvs.height;
+ ctx.clearRect(0,0,W,H);
+ // Water backdrop
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#082538');bg.addColorStop(1,'#04121d');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Animated water ripples
+ ctx.strokeStyle='rgba(94,234,212,.16)';ctx.lineWidth=1.5;
+ for(let r=0;r<4;r++){
+  ctx.beginPath();
+  for(let x=0;x<=W;x+=14){const y=28+r*22+Math.sin(x*.035+M.waves+r)*3.5;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.stroke();
+ }
+ // Bobber scene on top half
+ const bx=W/2,by=62+(M.phase==='bite'?Math.sin(M.waves*5)*8:Math.sin(M.waves)*2.5);
+ if(M.phase==='bite'){
+  ctx.strokeStyle='#ff6b57';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(bx,68,24+Math.sin(M.waves*6)*8,9,0,0,6.283);ctx.stroke();
+ }
+ ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(bx-140,0);ctx.quadraticCurveTo(bx-55,34,bx,by-10);ctx.stroke();
+ ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(bx,by,9,0,Math.PI);ctx.fill();
+ ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(bx,by,9,Math.PI,Math.PI*2);ctx.fill();
+ // Reel Tension Track
+ const tx=26,ty=118,tw=W-52,th=32;
+ ctx.fillStyle='#0d1722';ctx.fillRect(tx,ty,tw,th);
+ ctx.strokeStyle='#334155';ctx.lineWidth=2;ctx.strokeRect(tx,ty,tw,th);
+ if(M.phase==='reel'||M.phase==='caught'){
+  const bw=M.barW*tw,bLeft=tx+M.barPos*tw-bw/2;
+  const inside=Math.abs(M.fishPos-M.barPos)<=M.barW/2+.028;
+  ctx.fillStyle=inside?'rgba(52,211,153,.42)':'rgba(45,212,191,.22)';
+  ctx.fillRect(bLeft,ty+2,bw,th-4);
+  ctx.strokeStyle=inside?'#34d399':'#2dd4bf';ctx.lineWidth=2.5;ctx.strokeRect(bLeft,ty+2,bw,th-4);
+  // Fish icon on the track
+  const fx=tx+M.fishPos*tw,fy=ty+th/2;
+  ctx.fillStyle=M.sp.col;
+  ctx.beginPath();ctx.ellipse(fx,fy,13,7.5,0,0,6.283);ctx.fill();
+  ctx.beginPath();ctx.moveTo(fx-12,fy);ctx.lineTo(fx-21,fy-7);ctx.lineTo(fx-21,fy+7);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#0b0e13';ctx.beginPath();ctx.arc(fx+6,fy-2,2,0,6.283);ctx.fill();
+ }
+ // Catch Progress Bar
+ const py=166,ph=18;
+ ctx.fillStyle='#0d1722';ctx.fillRect(tx,py,tw,ph);
+ ctx.fillStyle=M.prog>.75?'#34d399':M.prog>.35?'#2dd4bf':'#f59e0b';
+ ctx.fillRect(tx+2,py+2,(tw-4)*(M.phase==='caught'?1:M.prog),ph-4);
+ ctx.strokeStyle='#334155';ctx.lineWidth=1.5;ctx.strokeRect(tx,py,tw,ph);
+ ctx.fillStyle='#e2e8f0';ctx.font='700 12px sans-serif';ctx.textAlign='center';
+ ctx.fillText(M.phase==='caught'?'CAUGHT 100%!':M.phase==='reel'?'REEL PROGRESS: '+Math.round(M.prog*100)+'%':M.phase==='bite'?'PRESS SPACE / TAP TO HOOK!':'WAITING FOR BITE...',W/2,py+13);
+}
+function fishModalKey(e){
+ if(!R)return;
+ if(e.key==='Escape'){closeFishModal();e.preventDefault();return}
+ if(R.fishMini&&(e.key===' '||e.key==='Enter')){
+  e.preventDefault();
+  if(!e.repeat){R.fishMini.hold=true;const b=$('#fmActBtn');if(b)b.classList.add('active');fishMiniPress()}
+ }
+}
+function fishModalKeyUp(e){
+ if(R&&R.fishMini&&(e.key===' '||e.key==='Enter')){
+  R.fishMini.hold=false;const b=$('#fmActBtn');if(b)b.classList.remove('active');
+ }
+}
+
+function openRestaurant(tab){
+ if(!R)return;
+ closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();
+ held.clear();syncKeys();
+ R.fishMini=null;R.restOpen=true;
+ if(R.fishing&&R.fishing.bobG)R.fishing.bobG.visible=false;
+ if(tab)fmRestTab=tab;
+ $('#fishModal').hidden=false;
+ renderRestModal();
+}
+function renderRestModal(){
+ if(!R||!R.restOpen)return;
+ const own=!!save.restOwned;
+ $('#fmCard').style.borderTopColor=own?'#2dd4bf':'#ff6b57';
+ $('#fmTitle').textContent='Drift Fish Restaurant';
+ $('#fmTitle').style.color=own?'#2dd4bf':'#ff8a75';
+ $('#fmMeta').textContent='Credits: '+fmt(save.credits);
+ $('#fmSub').textContent=own
+  ?'You own Drift Fish Restaurant! Cook multi-pond recipes, serve gourmet dishes for big profits + chef tips, and enjoy +15% on raw fish sales.'
+  :'Buy Drift Fish Restaurant ($65,000) to unlock the walk-in kitchen, serve cooked recipes for 2.4x-3.3x cash + tips, and get +15% raw fish prices!';
+ const tabsEl=$('#fmTabs');tabsEl.hidden=false;
+ const tabs=[['kitchen','Kitchen & Recipes ('+totalDishCount()+' Ready)'],['market','Fish Cooler & Sell ('+totalFishCount()+')'],['guide','Rods & Pond Guide ('+fishSeenList().length+'/'+FISH_SPECIES.length+')']];
+ tabsEl.innerHTML=tabs.map(([k,l])=>`<button type="button" class="${fmRestTab===k?'on':''}" data-fmtab="${k}">${l}</button>`).join('');
+ const body=$('#fmBody');
+ const buyBanner=!own?`<div class="jh-item active" style="border-color:#ff6b57;margin-bottom:12px"><h4>Drift Fish Restaurant — FOR SALE<small style="color:#ffd24a">${fmt(DRIFT_REST.price)} cr</small></h4><p>Buy the waterfront restaurant on the Central Highway so you can walk inside, serve your cooked recipes for huge cash + chef tips, and earn +15% when selling raw fish!</p><div class="jh-act"><span style="font-size:12px;color:var(--mute)">Kitchen &amp; Serving locked until owned</span><button type="button" class="btn" data-fmact="buyrest" ${save.credits<DRIFT_REST.price?'disabled':''}>Buy Restaurant (${fmt(DRIFT_REST.price)})</button></div></div>`
+  :`<div class="jh-item active" style="border-color:#2dd4bf;margin-bottom:12px"><h4>Drift Fish Restaurant — OWNED &amp; OPEN<small style="color:#5eead4">${save.restServed||0} Served · ${fmt(save.restEarned||0)} cr Earned</small></h4><p>Walk-in dining room &amp; seafood kitchen unlocked! Serve cooked dishes below for menu payout + 10%-24% chef tips.</p><div class="jh-act"><span style="font-size:12px;color:var(--good)">Ready to serve: <b>${totalDishCount()} dish${totalDishCount()===1?'':'es'}</b> (${fmt(totalDishValue())} cr + tips)</span><button type="button" class="btn" data-fmact="serveall" ${totalDishCount()<=0?'disabled':''}>Serve All Dishes (+${fmt(totalDishValue())}+)</button></div></div>`;
+
+ if(fmRestTab==='kitchen'){
+  const inv=fishInv(),di=dishInv();
+  const readyList=FISH_RECIPES.filter(r=>(di[r.id]||0)>0);
+  const readyHtml=readyList.length?`<h4 style="margin:6px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#5eead4">Ready to Serve at Drift Fish Restaurant</h4><div class="jh-grid" style="margin-bottom:12px">${readyList.map(r=>`<div class="jh-item active"><h4>${r.n}<small>${di[r.id]}× Ready</small></h4><p>Pays <b>${fmt(r.pay)} cr</b> each + chef tips when served at Drift Fish Restaurant.</p><div class="jh-act"><span style="font-size:12px;color:var(--amber)">Total: ${fmt(r.pay*di[r.id])} cr + tips</span><button type="button" class="btn" data-fmserve="${r.id}" ${!own?'disabled':''}>${own?'Serve 1 (+'+fmt(r.pay)+')':'Buy Restaurant to Serve'}</button></div></div>`).join('')}</div>`:'';
+  body.innerHTML=buyBanner+readyHtml+`<h4 style="margin:6px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--amber)">Seafood Recipes (Cook Fish into Gourmet Dishes)</h4>
+   <div class="jh-grid">${FISH_RECIPES.map(r=>{
+    const ok=canCookRecipe(r.id);
+    const ings=Object.entries(r.need).map(([fid,qty])=>{
+     const sp=fishById(fid),have=inv[fid]||0;
+     return `<span style="color:${have>=qty?'#59e08a':'#94a3b8'}">${have}/${qty} ${sp?sp.n:fid}</span>`;
+    }).join(' · ');
+    return`<div class="jh-item ${ok?'active':''}"><h4>${r.n}<small>${fmt(r.pay)} cr</small></h4><p>${r.desc}<br><span style="font-size:12px">${ings}</span></p><div class="jh-act"><span style="font-size:12px;color:var(--cyan)">Cooked: <b>${di[r.id]||0}</b></span><button type="button" class="btn" data-fmcook="${r.id}" ${!ok?'disabled':''}>Cook Recipe</button></div></div>`;
+   }).join('')}</div>`;
+ }else if(fmRestTab==='market'){
+  const inv=fishInv(),items=Object.keys(inv).map(id=>({sp:fishById(id),n:inv[id]|0})).filter(x=>x.sp&&x.n>0);
+  body.innerHTML=buyBanner+`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+    <span style="font-size:13px;color:var(--mute)">Raw Fish Cooler: <b style="color:#5eead4">${totalFishCount()} fish</b> · Est. Value: <b style="color:var(--amber)">${fmt(totalFishValue())} cr</b>${own?' <b style="color:var(--good)">(+15% Owner Bonus)</b>':''}</span>
+    <button type="button" class="btn" data-fmact="sellall" ${totalFishCount()<=0?'disabled':''}>Sell All Raw Fish (+${fmt(totalFishValue())})</button>
+   </div>
+   ${items.length?`<div class="jh-grid">${items.map(({sp,n})=>`<div class="jh-item"><h4><span style="color:${sp.col}">${sp.n}</span><small>${n}× · ${fmt(fishSellPrice(sp))} ea</small></h4><p><span class="fm-badge fm-r-${sp.rarity}">${sp.rarity}</span> · ${(FISH_BIOMES[sp.biome]||{}).n||sp.biome}</p><div class="jh-act"><button type="button" class="btn sec" data-fmsell1="${sp.id}">Sell 1 (+${fmt(fishSellPrice(sp))})</button><button type="button" class="btn" data-fmsellall="${sp.id}">Sell ${n} (+${fmt(fishSellPrice(sp)*n)})</button></div></div>`).join('')}</div>`:`<p style="color:var(--mute);font-size:13px">No raw fish in your cooler yet! Walk or drive up to any pond on any map and press <b>[F]</b> to fish.</p>`}`;
+ }else{
+  const seen=fishSeenList(),curLv=save.rodLv||0;
+  body.innerHTML=buyBanner+`<h4 style="margin:4px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)">Fishing Rods</h4>
+   <div class="jh-grid" style="margin-bottom:12px">${FISHING_RODS.map(r=>`<div class="jh-item ${curLv===r.lv?'active':''}"><h4>${r.n}<small>${curLv>=r.lv?'OWNED':fmt(r.price)+' cr'}</small></h4><p>${r.desc}</p><div class="jh-act"><span style="font-size:12px;color:${curLv===r.lv?'var(--good)':'var(--mute)'}">${curLv===r.lv?'Equipped':curLv>r.lv?'Upgraded':'Upgrade'}</span>${curLv<r.lv?`<button type="button" class="btn" data-fmrod="${r.lv}" ${save.credits<r.price?'disabled':''}>Buy (${fmt(r.price)})</button>`:''}</div></div>`).join('')}</div>
+   <h4 style="margin:8px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--amber)">Pond Fish Guide (${seen.length} / ${FISH_SPECIES.length} Discovered)</h4>
+   <div class="jh-grid">${Object.entries(FISH_BIOMES).map(([bk,bm])=>{
+    const sps=pondSpecies(bk);
+    return`<div class="jh-item"><h4><span style="color:${bm.col}">${bm.n}</span><small>${sps.filter(s=>seen.includes(s.id)).length}/${sps.length}</small></h4><p style="font-size:12px;margin:0">${bm.loc}</p><div style="font-size:12px;line-height:1.55">${sps.map(s=>`<div><span class="fm-badge fm-r-${s.rarity}">${s.rarity}</span> <b style="color:${s.col}">${seen.includes(s.id)?s.n:'??? Undiscovered'}</b>${seen.includes(s.id)?' · '+fmt(fishSellPrice(s))+' cr':''}</div>`).join('')}</div></div>`;
+   }).join('')}</div>`;
+ }
+}
+$('#fmTabs').addEventListener('click',e=>{const b=e.target.closest('[data-fmtab]');if(!b)return;fmRestTab=b.dataset.fmtab;renderRestModal()});
+$('#fmBody').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fmact==='buyrest'){buyDriftRestaurant();return}
+ if(b.dataset.fmact==='serveall'){serveAllDishes();return}
+ if(b.dataset.fmact==='sellall'){sellAllFish();return}
+ if(b.dataset.fmcook){cookRecipe(b.dataset.fmcook);return}
+ if(b.dataset.fmserve){serveDish(b.dataset.fmserve,1);return}
+ if(b.dataset.fmsell1){sellFish(b.dataset.fmsell1,1);return}
+ if(b.dataset.fmsellall){sellFish(b.dataset.fmsellall,9999);return}
+ if(b.dataset.fmrod!=null){buyFishingRod(+b.dataset.fmrod);return}
+});
+
+function updateFishing(dt){
+ if(!R||!R.fishing)return;
+ if(R.fishMini){
+  stepFishMini(dt);
+  if(R.fishing.bobG&&R.fishing.bobG.visible){
+   const m=R.fishMini,s=1+((R.clock*1.8)%1)*1.4;
+   R.fishing.bobRip.scale.setScalar(m.phase==='bite'?s*1.5:s);
+   R.fishing.bobRip.material.opacity=Math.max(0,.75-((R.clock*1.8)%1)*.75);
+  }
+  return;
+ }
+ const F0=R.fishing,rt=F0.rest,h0=R.player,f=h0.foot,p=f||h0;
+ // Animate Drift Fish Restaurant swinging glass doors & rooftop neon fish
+ const dDoor=Math.hypot(p.x-DRIFT_REST.x,p.z-(DRIFT_REST.z+rt.fz*(DRIFT_REST.d/2)));
+ const wantOpen=(save.restOwned&&f&&dDoor<5.6)?1:0;
+ rt.doorOpen=lerp(rt.doorOpen,wantOpen,Math.min(1,dt*8));
+ rt.doorL.rotation.y=-rt.fz*rt.doorOpen*1.45;
+ rt.doorR.rotation.y=rt.fz*rt.doorOpen*1.45;
+ rt.neonFish.position.y=DRIFT_REST.h+5.5+Math.sin(R.clock*2.2)*.35;
+ rt.neonFish.rotation.y=Math.sin(R.clock*1.1)*.25;
+ rt.bcn.material.opacity=.18+.08*Math.sin(R.clock*3.2);
+ const inside=!!(f&&Math.abs(f.x-DRIFT_REST.x)<DRIFT_REST.w/2-.5&&Math.abs(f.z-DRIFT_REST.z)<DRIFT_REST.d/2-.5);
+ if(inside&&!F0.inRest)msg('Welcome to Drift Fish Restaurant! Walk up to the kitchen counter [F] to cook & serve!');
+ F0.inRest=inside;
+
+ let fPrompt=null;
+ if(!R.mini&&!R.sideModal&&!R.restOpen&&!R.room){
+  // 1. Drift Fish Restaurant interactions
+  const dSign=Math.hypot(p.x-rt.signX,p.z-rt.signZ);
+  const dSrv=Math.hypot(p.x-rt.srvX,p.z-rt.srvZ);
+  const dKit=Math.hypot(p.x-rt.kioskX,p.z-rt.kioskZ);
+  const dMkt=Math.hypot(p.x-rt.mktX,p.z-rt.mktZ);
+  if(!save.restOwned&&(dSign<9.5||dSrv<8.5)){
+   fPrompt={label:'Buy Drift Fish Restaurant ('+fmt(DRIFT_REST.price)+' cr)',start:()=>openRestaurant('kitchen')};
+  }else if(save.restOwned&&((inside&&dKit<6.5)||dSrv<8.5)){
+   const ready=totalDishCount();
+   fPrompt={label:ready>0?'Drift Fish Restaurant — Serve '+ready+' Dish'+(ready>1?'es':'')+' & Cook':'Drift Fish Restaurant — Kitchen & Recipes',start:()=>openRestaurant('kitchen')};
+  }else if(dMkt<7.5){
+   fPrompt={label:'Fish Market Dock — Sell Raw Fish ('+totalFishCount()+')',start:()=>openRestaurant('market')};
+  }
+  // 2. Any fishable pond in the world (or player plot koi pools!)
+  if(!fPrompt){
+   const ponds=allFishablePonds();
+   let best=null,bestD=1e9;
+   for(const pd of ponds){
+    const d=Math.hypot(p.x-pd.x,p.z-pd.z);
+    if(d<pd.r+10.5&&Math.abs((p.y||0)-(pd.y||0))<8&&d<bestD){best=pd;bestD=d}
+   }
+   if(best){
+    const bName=(FISH_BIOMES[best.biome]||{}).n||'';
+    fPrompt={label:'Fish at '+best.name+(bName&&bName!==best.name?' ('+bName+')':''),start:()=>openFishing(best)};
+   }
+  }
+ }
+ if(fPrompt){setRobPrompt(fPrompt);F0.hadPrompt=true}
+ else if(F0.hadPrompt){setRobPrompt(null);F0.hadPrompt=false}
+}
+function drawFishingMini(x,sc,mx,mz){
+ if(!R||!R.connected)return;
+ // Draw every fishing pond as a crisp turquoise water ring on the minimap
+ for(const pd of allFishablePonds()){
+  const X=mx(pd.x),Y=mz(pd.z);if(X<-8||X>158||Y<-8||Y>158)continue;
+  const rr=Math.max(2.6,pd.r*sc);
+  x.fillStyle='rgba(45,212,191,.55)';x.beginPath();x.arc(X,Y,rr,0,6.283);x.fill();
+  x.strokeStyle='#99f6e4';x.lineWidth=1;x.stroke();
+ }
+ // Draw Drift Fish Restaurant landmark
+ const RX=mx(DRIFT_REST.x),RY=mz(DRIFT_REST.z);
+ if(RX>=-8&&RX<=158&&RY>=-8&&RY<=158){
+  x.fillStyle=save.restOwned?'#2dd4bf':'#ff6b57';
+  x.fillRect(RX-4,RY-3.5,8,7);
+  x.strokeStyle='#ffffff';x.lineWidth=1;x.strokeRect(RX-4,RY-3.5,8,7);
+ }
+}
+
 /* ================= WORLD EXPANSION: GADGETS, ACTIVITIES, CONTRACTS & MAP JOBS ================= */
 const BLACK_MARKET=[
  {id:'armour',n:'Body Armour',price:1200,key:'N',desc:'Equips +100 tactical shield that absorbs bullets, melee & chopper fire before health.'},
@@ -9093,7 +9910,7 @@ function renderJobHub(){
  const pl=R.pl||{id:'downtown',name:'Free Roam'};
  $('#jhTitle').textContent=pl.name+' — Job, Fleet & Estates Hub';
  const secCnt=(save.secrets||[]).length;
- const tabs=[['jobs','Map Jobs'],['contracts','Contracts ('+ensureContracts().length+')'],['services','Fleet & Services'],['estates','Homes & Land'],['secrets','Secrets ('+secCnt+'/4)'],['market','Black Market']];
+ const tabs=[['jobs','Map Jobs'],['contracts','Contracts ('+ensureContracts().length+')'],['services','Fleet & Services'],['estates','Homes & Land'],['fishing','Fishing & Café ('+totalFishCount()+')'],['secrets','Secrets ('+secCnt+'/4)'],['market','Black Market']];
  if(pl.id==='downtown')tabs.push(['shifts','City Shifts']);
  $('#jhTabs').innerHTML=tabs.map(([k,l])=>`<button type="button" class="${jhTab===k?'on':''}" data-jht="${k}">${l}</button>`).join('');
  const body=$('#jhBody');
@@ -9151,6 +9968,31 @@ function renderJobHub(){
     <h4 style="margin:14px 0 8px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)">Buildable Land Plots (6 Custom 3D Slots Each)</h4>
     <div class="jh-grid">${LAND_PLOTS.map(lp=>{const own=hasLand(lp.id),built=own?landSlots(lp.id).filter(Boolean).length:0;return`<div class="jh-item ${own?'active':''}"><h4>${lp.n}<small>${own?built+'/6 Built':fmt(lp.price)+' cr'}</small></h4><p>${lp.loc} · ${lp.desc}</p><div class="jh-act">${own?`<button type="button" class="btn sec" data-jhtp="land:${lp.id}">Visit Plot</button><button type="button" class="btn" data-jhopenplot="${lp.id}">Open Builder</button>`:`<button type="button" class="btn sec" data-jhtp="land:${lp.id}">Inspect</button><button type="button" class="btn" data-jhland="${lp.id}" ${save.credits<lp.price?'disabled':''}>Buy Land (${fmt(lp.price)})</button>`}</div></div>`}).join('')}</div>`;
   }
+ }else if(jhTab==='fishing'){
+  const own=!!save.restOwned,inv=fishInv(),di=dishInv(),seen=fishSeenList(),curLv=save.rodLv||0;
+  const fishItems=Object.keys(inv).map(id=>({sp:fishById(id),n:inv[id]|0})).filter(x=>x.sp&&x.n>0);
+  body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Credits: <b style="color:var(--amber)">${fmt(save.credits)}</b> · Walk or drive up to <b>any pond on any map</b> and press <b>[F]</b> to fish! Different ponds have different fish species (${seen.length}/${FISH_SPECIES.length} discovered).</p>
+   <div class="jh-item active" style="border-color:${own?'#2dd4bf':'#ff6b57'};margin-bottom:12px">
+    <h4>Drift Fish Restaurant<small style="color:${own?'#5eead4':'#ffd24a'}">${own?'OWNED · OPEN':fmt(DRIFT_REST.price)+' cr'}</small></h4>
+    <p>${DRIFT_REST.loc} · ${own?'Walk inside or open the kitchen to serve cooked recipes for big profits + chef tips, and get +15% on raw fish!':'Buy Drift Fish Restaurant so you can walk inside, serve your cooked recipes for 2.4x–3.3x cash + tips, and get +15% on raw fish!'}</p>
+    <div class="jh-act">
+     <button type="button" class="btn sec" data-jhfish="visit">Visit Restaurant</button>
+     ${own?`<button type="button" class="btn" data-jhfish="openrest">Open Kitchen &amp; Serve (${totalDishCount()} Ready)</button>`:`<button type="button" class="btn" data-jhfish="buyrest" ${save.credits<DRIFT_REST.price?'disabled':''}>Buy Restaurant (${fmt(DRIFT_REST.price)})</button>`}
+    </div>
+   </div>
+   <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;flex-wrap:wrap;gap:8px">
+    <h4 style="margin:0;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#5eead4">Fish Cooler (${totalFishCount()} Raw · ${fmt(totalFishValue())} cr)</h4>
+    <button type="button" class="btn" data-jhfish="sellall" ${totalFishCount()<=0?'disabled':''}>Sell All Raw Fish (+${fmt(totalFishValue())})</button>
+   </div>
+   ${fishItems.length?`<div class="jh-grid" style="margin-bottom:12px">${fishItems.map(({sp,n})=>`<div class="jh-item"><h4><span style="color:${sp.col}">${sp.n}</span><small>${n}× · ${fmt(fishSellPrice(sp))} ea</small></h4><p><span class="fm-badge fm-r-${sp.rarity}">${sp.rarity}</span> · ${(FISH_BIOMES[sp.biome]||{}).n||sp.biome}</p><div class="jh-act"><button type="button" class="btn sec" data-jhfsell1="${sp.id}">Sell 1</button><button type="button" class="btn" data-jhfsellall="${sp.id}">Sell ${n} (+${fmt(fishSellPrice(sp)*n)})</button></div></div>`).join('')}</div>`:`<p style="margin:0 0 12px;color:var(--mute);font-size:13px">Cooler empty — head to Drift Fish Lake, Forest, Desert Oases, Snowfields, Island, or Neighbourhood ponds and press <b>[F]</b>!</p>`}
+   <h4 style="margin:8px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--amber)">Seafood Recipes (Cook &amp; Bring to Drift Fish Restaurant)</h4>
+   <div class="jh-grid" style="margin-bottom:12px">${FISH_RECIPES.map(r=>{
+    const ok=canCookRecipe(r.id);
+    const ings=Object.entries(r.need).map(([fid,qty])=>{const sp=fishById(fid),have=inv[fid]||0;return`<span style="color:${have>=qty?'#59e08a':'#94a3b8'}">${have}/${qty} ${sp?sp.n:fid}</span>`}).join(' · ');
+    return`<div class="jh-item ${ok?'active':''}"><h4>${r.n}<small>${fmt(r.pay)} cr</small></h4><p>${r.desc}<br><span style="font-size:12px">${ings}</span></p><div class="jh-act"><span style="font-size:12px;color:var(--cyan)">Ready: <b>${di[r.id]||0}</b></span><button type="button" class="btn" data-jhcook="${r.id}" ${!ok?'disabled':''}>Cook Recipe</button></div></div>`;
+   }).join('')}</div>
+   <h4 style="margin:8px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)">Fishing Rods &amp; Pond Biomes</h4>
+   <div class="jh-grid">${FISHING_RODS.map(r=>`<div class="jh-item ${curLv===r.lv?'active':''}"><h4>${r.n}<small>${curLv>=r.lv?'OWNED':fmt(r.price)+' cr'}</small></h4><p>${r.desc}</p><div class="jh-act"><span style="font-size:12px;color:${curLv===r.lv?'var(--good)':'var(--mute)'}">${curLv===r.lv?'Equipped':curLv>r.lv?'Upgraded':'Upgrade'}</span>${curLv<r.lv?`<button type="button" class="btn" data-jhrod="${r.lv}" ${save.credits<r.price?'disabled':''}>Buy (${fmt(r.price)})</button>`:''}</div></div>`).join('')}</div>`;
  }else if(jhTab==='secrets'){
   const act=R.secrets&&R.secrets.active;
   body.innerHTML=`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Hidden quests tucked away on the quieter rural maps (<b>Forest</b>, <b>Desert</b>, <b>Snowfields</b>, <b>Island</b>). They pay <b>0 credits</b> — instead they unlock exclusive secrets you can never buy with money!</p>
@@ -9200,6 +10042,18 @@ $('#jhBody').addEventListener('click',e=>{
   if(sc==='hyper'&&hasSecret('secret_island')){secretPowers.hyper=!secretPowers.hyper;msg('Hyper-Boost '+(secretPowers.hyper?'ENABLED!':'OFF'));renderJobHub();return}
   return;
  }
+ if(b.dataset.jhfish){
+  const fa=b.dataset.jhfish;
+  if(fa==='visit')teleportToRestaurant();
+  else if(fa==='buyrest')buyDriftRestaurant();
+  else if(fa==='openrest')openRestaurant('kitchen');
+  else if(fa==='sellall')sellAllFish();
+  return;
+ }
+ if(b.dataset.jhfsell1){sellFish(b.dataset.jhfsell1,1);return}
+ if(b.dataset.jhfsellall){sellFish(b.dataset.jhfsellall,9999);return}
+ if(b.dataset.jhcook){cookRecipe(b.dataset.jhcook);return}
+ if(b.dataset.jhrod!=null){buyFishingRod(+b.dataset.jhrod);return}
  if(b.dataset.jhfleet){deliverFleetVehicle(b.dataset.jhfleet,false);return}
  if(b.dataset.jhcar){deliverFleetVehicle(b.dataset.jhcar,true);return}
  if(b.dataset.jhhouse){buyHouse(b.dataset.jhhouse);return}
@@ -9220,7 +10074,7 @@ $('#jhBody').addEventListener('click',e=>{
 
 /* ================= RACE LOGIC ================= */
 let mode='garage',R=null,camMode=0,paused=false,camAng=0,camInit=false;
-window.__apex={startWanted,addHeat,clearWanted,toggleCar,weaponKey,stepFoot,stepBullets,updatePeds,setMode(m){mode=m;paused=false},get R(){return R},get G(){return G},get ui(){return ui},MAPS,REL,buildTrack,startRace,stepSplit,startWorld,PLACES,CONNECTED_ZONES,HWY_Z,worldGround,updateWorld,updateRace,keys,startRobPrompt,openRobMini,robMiniAct,robMiniDigit,roomToLocal,roomToWorld,milDef,planeDef,swapPlayerCar,defCfg,VGUN,updateVehicleGuns,fireVehicleGun,openJobHub,closeJobHub,startMapJob,useArmour,useEMP,useC4,useSafehouseStash,damagePoliceHeli,claimTurf,onContractEvent,ensureContracts,PROPERTIES,FLEET_ITEMS,PERKS,EXOTIC_UPG,EXOTIC_FINISHES,SECRET_FINISHES,HOUSES,LAND_PLOTS,PLOT_BUILDINGS,SECRET_QUESTS,secretPowers,hasSecret,startSecretQuest,grantSecretUnlock,summonUFO,SIDE_QUESTS,hasSideQuest,startSideQuest,completeSideQuest,openSidePuzzle,closeSidePuzzle,cleanupSideQuest,hasHouse,hasLand,landSlots,buyHouse,buyLand,buildOnPlot,demolishOnPlot,teleportToEstate,estateIncomeTotal,spinLuckyWheel,bribePolice,emergencyRepair,deliverFleetVehicle,hireBodyguard,callAirstrike,updatePropertyIncome,propIncomeTotal,setTab,renderPanel,get save(){return save}};
+window.__apex={startWanted,addHeat,clearWanted,toggleCar,weaponKey,stepFoot,stepBullets,updatePeds,setMode(m){mode=m;paused=false},get R(){return R},get G(){return G},get ui(){return ui},MAPS,REL,buildTrack,startRace,stepSplit,startWorld,PLACES,CONNECTED_ZONES,HWY_Z,worldGround,updateWorld,updateRace,keys,startRobPrompt,openRobMini,robMiniAct,robMiniDigit,roomToLocal,roomToWorld,milDef,planeDef,swapPlayerCar,defCfg,VGUN,updateVehicleGuns,fireVehicleGun,openJobHub,closeJobHub,startMapJob,useArmour,useEMP,useC4,useSafehouseStash,damagePoliceHeli,claimTurf,onContractEvent,ensureContracts,PROPERTIES,FLEET_ITEMS,PERKS,EXOTIC_UPG,EXOTIC_FINISHES,SECRET_FINISHES,HOUSES,LAND_PLOTS,PLOT_BUILDINGS,SECRET_QUESTS,secretPowers,hasSecret,startSecretQuest,grantSecretUnlock,summonUFO,SIDE_QUESTS,hasSideQuest,startSideQuest,completeSideQuest,openSidePuzzle,closeSidePuzzle,cleanupSideQuest,FISH_BIOMES,FISH_SPECIES,FISH_RECIPES,FISHING_RODS,DRIFT_REST,allFishablePonds,pondSpecies,addFish,sellFish,sellAllFish,canCookRecipe,cookRecipe,buyDriftRestaurant,serveDish,serveAllDishes,buyFishingRod,teleportToRestaurant,openFishing,openRestaurant,closeFishModal,finishFishCatch,hasHouse,hasLand,landSlots,buyHouse,buyLand,buildOnPlot,demolishOnPlot,teleportToEstate,estateIncomeTotal,spinLuckyWheel,bribePolice,emergencyRepair,deliverFleetVehicle,hireBodyguard,callAirstrike,updatePropertyIncome,propIncomeTotal,setTab,renderPanel,get save(){return save}};
 const fmtT=t=>{if(t==null)return'none';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function nearest(tr,x,z,hint,full){
  let best=1e18,bi=hint;const lo=full?0:-30,hi=full?tr.S-1:30;
@@ -9258,7 +10112,7 @@ function startRace(opts){
 }
 function disposeScene(s){s.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
 function leaveRace(){
- closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();setRobPrompt(null);vf1=vf2=vAimUp=vAimDn=false;$('#vAim').hidden=true;$('#hJobsBtn').hidden=true;$('#hGadgets').hidden=true;
+ closeJobHub();closeRobMini();if(typeof closeSidePuzzle==='function')closeSidePuzzle();if(typeof closeFishModal==='function')closeFishModal();setRobPrompt(null);vf1=vf2=vAimUp=vAimDn=false;$('#vAim').hidden=true;$('#hJobsBtn').hidden=true;$('#hGadgets').hidden=true;
  PORT=null;mode='garage';audioOff();updateScope(null);if(G)endSplit();else R&&disposeScene(R.scene);R=null;jumpReq=false;flyReq=false;document.querySelector('.hud-tl').style.display='';document.querySelector('.hud-tc').style.display='';$('#hWanted').hidden=true;$('#hTaxi').hidden=true;$('#hud').classList.remove('split');['splitDiv','spl1','spl2','mini1'].forEach(i=>{$('#'+i).hidden=true});
  $('#app').classList.remove('racing');$('#hud').hidden=true;$('#overlay').hidden=true;onResize();render();
 }
